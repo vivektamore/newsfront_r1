@@ -98,12 +98,12 @@ function WebStoriesContent() {
       </div>
 
       {/* Stories Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
         {stories.map((story) => (
           <div
             key={story.id}
             onClick={() => openStory(story)}
-            className="group relative aspect-[9/16] max-h-[500px] rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-200 cursor-pointer block bg-slate-900"
+            className="group relative aspect-[9/16] max-h-[420px] rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-200 cursor-pointer block bg-slate-900"
           >
             <img
               src={story.coverImage}
@@ -157,71 +157,85 @@ function WebStoriesContent() {
 
       {/* 9:16 Interactive Story Viewer Modal */}
       {activeStory && (
-        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 gap-4">
           <button
             onClick={closeStory}
-            className="absolute top-4 right-4 sm:top-6 sm:right-6 text-white/80 hover:text-white p-2 z-50 text-2xl font-bold bg-black/40 rounded-full w-10 h-10 flex items-center justify-center"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 text-white/80 hover:text-white p-2 z-50 text-xl font-bold bg-white/10 hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center transition-colors"
             aria-label="Close Story"
           >
             ✕
           </button>
 
+          {/* Desktop Previous Slide Button */}
+          <button
+            type="button"
+            onClick={prevSlide}
+            disabled={currentSlideIndex === 0}
+            className="hidden sm:flex w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed transition-colors shrink-0"
+            aria-label="Previous Slide"
+          >
+            <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+          </button>
+
           {/* 9:16 Player Canvas */}
-          <div className="relative aspect-[9/16] w-full max-w-[380px] sm:max-w-[400px] h-[88vh] max-h-[750px] rounded-2xl overflow-hidden shadow-2xl bg-slate-900 border border-white/20 flex flex-col justify-between">
+          <div className="relative aspect-[9/16] h-[min(82vh,620px)] w-auto max-w-[92vw] rounded-2xl overflow-hidden shadow-2xl bg-slate-900 border border-white/20 flex flex-col justify-between shrink-0">
             {/* Slide Background Image */}
             <img
               src={activeStory.pages[currentSlideIndex]?.mediaUrl || activeStory.coverImage}
               alt="Slide Visual"
               className="absolute inset-0 w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/60 pointer-events-none"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-black/70 pointer-events-none"></div>
 
-            {/* Top Progress Bars */}
-            <div className="relative z-10 p-3 sm:p-4 pt-3 flex items-center gap-1.5">
-              {activeStory.pages.map((_, idx) => (
-                <div key={idx} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full bg-white transition-all duration-300 ${
-                      idx <= currentSlideIndex ? 'w-full' : 'w-0'
-                    }`}
-                  ></div>
-                </div>
-              ))}
-            </div>
-
-            {/* Author / Top Info */}
-            <div className="relative z-10 px-4 flex items-center justify-between text-white text-xs">
-              <div className="flex items-center gap-2">
-                <img
-                  src={activeStory.author?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
-                  alt="Author"
-                  className="w-6 h-6 rounded-full border border-white object-cover"
-                />
-                <span className="font-bold text-[11px]">{activeStory.author?.name || 'NewsFront Editorial'}</span>
+            {/* Top Header Group (Progress Bars + Author/Badge) */}
+            <div className="relative z-10 flex flex-col gap-2.5 pt-3">
+              {/* Top Progress Bars */}
+              <div className="px-3 sm:px-4 flex items-center gap-1.5">
+                {activeStory.pages.map((_, idx) => (
+                  <div key={idx} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full bg-white transition-all duration-300 ${
+                        idx <= currentSlideIndex ? 'w-full' : 'w-0'
+                      }`}
+                    ></div>
+                  </div>
+                ))}
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase">
-                  {activeStory.pages[currentSlideIndex]?.badge || activeStory.category}
-                </span>
-                <Link
-                  href={`/web-stories/${activeStory.slug}`}
-                  target="_blank"
-                  className="px-2 py-0.5 rounded-full bg-[#2563eb] text-white text-[10px] font-bold flex items-center gap-0.5 hover:bg-[#1d4ed8] transition-colors"
-                  title="Open Official Google AMP Document"
-                >
-                  <span>⚡ AMP</span>
-                  <span className="material-symbols-outlined text-[10px]">open_in_new</span>
-                </Link>
+
+              {/* Author / Top Info */}
+              <div className="px-3.5 sm:px-4 flex items-center justify-between gap-2 text-white text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <img
+                    src={activeStory.author?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
+                    alt="Author"
+                    className="w-6 h-6 rounded-full border border-white/80 object-cover shrink-0"
+                  />
+                  <span className="font-bold text-[11px] truncate">{activeStory.author?.name || 'NewsFront Editorial'}</span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[9px] font-bold uppercase max-w-[110px] truncate">
+                    {activeStory.pages[currentSlideIndex]?.badge || activeStory.category}
+                  </span>
+                  <Link
+                    href={`/web-stories/${activeStory.slug}`}
+                    target="_blank"
+                    className="px-2 py-0.5 rounded-full bg-[#2563eb] text-white text-[9px] font-bold flex items-center gap-0.5 hover:bg-[#1d4ed8] transition-colors"
+                    title="Open Official Google AMP Document"
+                  >
+                    <span>⚡ AMP</span>
+                    <span className="material-symbols-outlined text-[10px]">open_in_new</span>
+                  </Link>
+                </div>
               </div>
             </div>
 
             {/* Slide Text Content & CTA */}
-            <div className="relative z-10 p-5 sm:p-6 pb-6 sm:pb-8">
-              <h2 className="font-headline text-lg sm:text-2xl font-extrabold text-white leading-tight mb-2 sm:mb-3">
+            <div className="relative z-10 p-4 sm:p-5 pb-5 sm:pb-6">
+              <h2 className="font-headline text-lg sm:text-xl font-extrabold text-white leading-tight mb-2">
                 {activeStory.pages[currentSlideIndex]?.headline}
               </h2>
               {activeStory.pages[currentSlideIndex]?.subhead && (
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4 sm:mb-6 line-clamp-3">
+                <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed mb-4 line-clamp-3">
                   {activeStory.pages[currentSlideIndex].subhead}
                 </p>
               )}
@@ -229,7 +243,7 @@ function WebStoriesContent() {
               {activeStory.pages[currentSlideIndex]?.ctaText && (
                 <Link
                   href={activeStory.pages[currentSlideIndex].ctaLink || '#'}
-                  className="w-full py-2.5 sm:py-3 rounded-xl bg-[#2563eb] text-white font-bold text-center text-xs block hover:bg-[#1d4ed8] shadow-lg transition-colors"
+                  className="w-full py-2.5 rounded-xl bg-[#2563eb] text-white font-bold text-center text-xs block hover:bg-[#1d4ed8] shadow-lg transition-colors"
                 >
                   {activeStory.pages[currentSlideIndex].ctaText} →
                 </Link>
@@ -248,6 +262,16 @@ function WebStoriesContent() {
               aria-label="Next Slide"
             ></div>
           </div>
+
+          {/* Desktop Next Slide Button */}
+          <button
+            type="button"
+            onClick={nextSlide}
+            className="hidden sm:flex w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white items-center justify-center transition-colors shrink-0"
+            aria-label="Next Slide"
+          >
+            <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+          </button>
         </div>
       )}
     </div>
