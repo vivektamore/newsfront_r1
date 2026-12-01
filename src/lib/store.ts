@@ -1,0 +1,443 @@
+import fs from 'fs';
+import path from 'path';
+import { initialArticles, initialAuthors, initialTrends, initialWebStories, initialEbooks, initialTools } from './initialData';
+import { ArticleType, AuthorType, TrendType, WebStoryType, EbookType, ToolType } from '@/types';
+
+// Persistent file path for local state in development
+const DATA_FILE = path.join(process.cwd(), '.newsfront_db.json');
+
+interface DatabaseSchema {
+  articles: ArticleType[];
+  authors: AuthorType[];
+  trends: TrendType[];
+  webStories: WebStoryType[];
+  ebooks: EbookType[];
+  tools: ToolType[];
+  subscribers: Array<{ email: string; subscribedAt: string; categories: string[]; status: string }>;
+  publishingQueue: Array<{
+    id: string;
+    articleId: string;
+    scheduledFor: string;
+    status: 'queued' | 'publishing' | 'published' | 'failed';
+    retries: number;
+    log: string;
+  }>;
+  backlinks: Array<{
+    id: string;
+    targetUrl: string;
+    sourceDomain: string;
+    anchorText: string;
+    authorityScore: number;
+    status: 'active' | 'lost' | 'opportunity';
+    discoveredDate: string;
+  }>;
+  siteSettings: {
+    siteName: string;
+    tagline: string;
+    announcement: string;
+    breakingNews: string;
+    serpSensorScore: number;
+    aiAutoPublishingEnabled: boolean;
+    defaultTimezone: string;
+    activeAiProvider: string;
+  };
+}
+
+function loadDatabase(): DatabaseSchema {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const content = fs.readFileSync(DATA_FILE, 'utf-8');
+      return JSON.parse(content);
+    }
+  } catch (err) {
+    console.warn('Could not read existing database file, initializing defaults:', err);
+  }
+
+  const initialData: DatabaseSchema = {
+    articles: initialArticles,
+    authors: initialAuthors,
+    trends: initialTrends,
+    webStories: initialWebStories,
+    ebooks: initialEbooks,
+    tools: initialTools,
+    subscribers: [
+      { email: 'executive.reader@techcorp.com', subscribedAt: '2025-03-01', categories: ['ai', 'seo'], status: 'active' },
+      { email: 'director.seo@globalbrand.com', subscribedAt: '2025-03-05', categories: ['seo'], status: 'active' },
+      { email: 'cmo@growthscale.io', subscribedAt: '2025-03-10', categories: ['digital-marketing'], status: 'active' },
+    ],
+    publishingQueue: [],
+    backlinks: [
+      { id: 'bl-1', targetUrl: '/article/zero-click-search-epoch-generative-engines', sourceDomain: 'techcrunch.com', anchorText: 'NewsFront research report', authorityScore: 92, status: 'active', discoveredDate: '2025-03-14' },
+      { id: 'bl-2', targetUrl: '/article/google-completes-march-2025-core-update', sourceDomain: 'searchengineland.com', anchorText: 'telemetry data across 42,000 domains', authorityScore: 88, status: 'active', discoveredDate: '2025-03-14' },
+      { id: 'bl-3', targetUrl: '/ebooks/the-architecture-of-frontier-search-2025', sourceDomain: 'harvard.edu', anchorText: 'computational retrieval models', authorityScore: 95, status: 'active', discoveredDate: '2025-03-12' },
+    ],
+    siteSettings: {
+      siteName: 'NewsFront',
+      tagline: 'Digital Intelligence & Technology News',
+      announcement: 'Google Confirms March 2025 Core Algorithm Update Rollout Complete — Key Volatility Metrics & Recovery Insights',
+      breakingNews: 'Google Confirms March 2025 Core Algorithm Update Rollout Complete',
+      serpSensorScore: 8.9,
+      aiAutoPublishingEnabled: true,
+      defaultTimezone: 'Asia/Kolkata',
+      activeAiProvider: 'openai',
+    },
+  };
+
+  saveDatabase(initialData);
+  return initialData;
+}
+
+function saveDatabase(data: DatabaseSchema) {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to save database file:', err);
+  }
+}
+
+// Global in-memory cache synchronized with file
+let db = loadDatabase();
+
+export const store = {
+  // Articles
+  getArticles(filter?: { category?: string; subcategory?: string; status?: string; search?: string; limit?: number }) {
+    db = loadDatabase();
+    let result = [...db.articles];
+
+    if (filter?.status) {
+      result = result.filter(a => a.status === filter.status);
+    } else {
+      // Default to published articles for public view unless explicitly queried
+      result = result.filter(a => a.status === 'published');
+    }
+
+    if (filter?.category && filter.category !== 'all') {
+      result = result.filter(a => a.category.toLowerCase() === filter.category?.toLowerCase());
+    }
+
+    if (filter?.subcategory) {
+      result = result.filter(a => a.subcategory?.toLowerCase() === filter.subcategory?.toLowerCase());
+    }
+
+    if (filter?.search) {
+      const q = filter.search.toLowerCase();
+      result = result.filter(a =>
+        a.title.toLowerCase().includes(q) ||
+        a.deck.toLowerCase().includes(q) ||
+        a.tags.some(t => t.toLowerCase().includes(q))
+      );
+    }
+
+    if (filter?.limit) {
+      result = result.slice(0, filter.limit);
+    }
+
+    return result;
+  },
+
+  getAllArticlesForAdmin() {
+    db = loadDatabase();
+    return db.articles;
+  },
+
+  getArticleBySlug(slug: string): ArticleType | undefined {
+    db = loadDatabase();
+    return db.articles.find(a => a.slug === slug);
+  },
+
+  getArticleById(id: string): ArticleType | undefined {
+    db = loadDatabase();
+    return db.articles.find(a => a.id === id);
+  },
+
+  createArticle(articleData: Partial<ArticleType>): ArticleType {
+    db = loadDatabase();
+    const id = articleData.id || `art-${Date.now()}`;
+    const slug = articleData.slug || articleData.title?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `article-${Date.now()}`;
+
+    // Resolve author
+    let author = db.authors[0];
+    const authorInput = articleData.author as any;
+    if (authorInput) {
+      if (typeof authorInput === 'string') {
+        const found = db.authors.find(a => a.id === authorInput || a.slug === authorInput);
+        if (found) author = found;
+      } else if (authorInput.name) {
+        author = authorInput;
+      }
+    }
+
+    const isPublished = (articleData.status || 'draft') === 'published';
+
+    const newArticle: ArticleType = {
+      id,
+      title: articleData.title || 'Untitled Article',
+      slug,
+      deck: articleData.deck || '',
+      summary: articleData.summary || articleData.deck || '',
+      content: articleData.content || '',
+      category: (articleData.category as any) || 'ai',
+      subcategory: articleData.subcategory || 'General',
+      tags: Array.isArray(articleData.tags) ? articleData.tags : ['Technology'],
+      heroImage: articleData.heroImage || {
+        url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80',
+        alt: articleData.title || 'Editorial article visual',
+      },
+      author,
+      status: articleData.status || 'draft',
+      publishedAt: isPublished ? (articleData.publishedAt || new Date().toISOString()) : '',
+      updatedAt: new Date().toISOString(),
+      readingTimeMinutes: articleData.readingTimeMinutes || Math.max(1, Math.ceil((articleData.content?.split(/\s+/).length || 200) / 200)),
+      isFeatured: articleData.isFeatured || false,
+      isBreaking: articleData.isBreaking || false,
+      isTrending: articleData.isTrending || false,
+      stats: {
+        views: articleData.stats?.views || 1,
+        shares: articleData.stats?.shares || 0,
+        bookmarks: articleData.stats?.bookmarks || 0,
+        ctrDelta: articleData.stats?.ctrDelta,
+      },
+      seo: articleData.seo || {
+        title: articleData.title || '',
+        description: articleData.summary || articleData.deck || '',
+        keywords: Array.isArray(articleData.tags) ? articleData.tags : [],
+      },
+      sources: articleData.sources || [
+        { title: 'NewsFront Verified Research Registry', url: 'https://newsfront.io', verified: true }
+      ],
+      faqs: articleData.faqs || [],
+    };
+
+    db.articles.unshift(newArticle);
+    saveDatabase(db);
+    return newArticle;
+  },
+
+  updateArticle(id: string, updates: Partial<ArticleType>): ArticleType | null {
+    db = loadDatabase();
+    const index = db.articles.findIndex(a => a.id === id);
+    if (index === -1) return null;
+
+    db.articles[index] = {
+      ...db.articles[index],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+
+    saveDatabase(db);
+    return db.articles[index];
+  },
+
+  deleteArticle(id: string): boolean {
+    db = loadDatabase();
+    const prevCount = db.articles.length;
+    db.articles = db.articles.filter(a => a.id !== id);
+    if (db.articles.length !== prevCount) {
+      saveDatabase(db);
+      return true;
+    }
+    return false;
+  },
+
+  // Authors
+  getAuthors(): AuthorType[] {
+    db = loadDatabase();
+    return db.authors;
+  },
+
+  getAuthorBySlug(slug: string): AuthorType | undefined {
+    db = loadDatabase();
+    return db.authors.find(a => a.slug === slug);
+  },
+
+  // Trends
+  getTrends(): TrendType[] {
+    db = loadDatabase();
+    return db.trends;
+  },
+
+  // Web Stories
+  getWebStories(): WebStoryType[] {
+    db = loadDatabase();
+    return db.webStories;
+  },
+
+  getWebStoryById(id: string): WebStoryType | undefined {
+    db = loadDatabase();
+    return db.webStories.find(s => s.id === id);
+  },
+
+  getWebStoryBySlug(slug: string): WebStoryType | undefined {
+    db = loadDatabase();
+    return db.webStories.find(s => s.slug === slug);
+  },
+
+  createWebStory(storyData: Partial<WebStoryType>): WebStoryType {
+    db = loadDatabase();
+    const id = storyData.id || `story-${Date.now()}`;
+    const slug = storyData.slug || storyData.title?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `story-${Date.now()}`;
+
+    const newStory: WebStoryType = {
+      id,
+      title: storyData.title || 'Untitled Web Story',
+      slug,
+      coverImage: storyData.coverImage || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80',
+      category: storyData.category || 'AI & Tech',
+      publishedAt: storyData.publishedAt || new Date().toISOString(),
+      author: storyData.author || {
+        name: db.authors[0]?.name || 'Editorial Team',
+        avatar: db.authors[0]?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      },
+      pages: Array.isArray(storyData.pages) && storyData.pages.length > 0 ? storyData.pages : [
+        {
+          id: `p-${Date.now()}-1`,
+          type: 'image',
+          mediaUrl: storyData.coverImage || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80',
+          headline: storyData.title || 'Breaking Industry Story',
+          subhead: 'Live editorial narrative on NewsFront.',
+          badge: 'EDITORIAL STORY',
+          ctaText: 'Read Full Analysis',
+          ctaLink: '/',
+        }
+      ],
+    };
+
+    db.webStories.unshift(newStory);
+    saveDatabase(db);
+    return newStory;
+  },
+
+  updateWebStory(id: string, updates: Partial<WebStoryType>): WebStoryType | null {
+    db = loadDatabase();
+    const index = db.webStories.findIndex(s => s.id === id);
+    if (index === -1) return null;
+
+    db.webStories[index] = {
+      ...db.webStories[index],
+      ...updates,
+    };
+
+    saveDatabase(db);
+    return db.webStories[index];
+  },
+
+  deleteWebStory(id: string): boolean {
+    db = loadDatabase();
+    const prevCount = db.webStories.length;
+    db.webStories = db.webStories.filter(s => s.id !== id);
+    if (db.webStories.length !== prevCount) {
+      saveDatabase(db);
+      return true;
+    }
+    return false;
+  },
+
+  // eBooks
+  getEbooks(): EbookType[] {
+    db = loadDatabase();
+    return db.ebooks;
+  },
+
+  getEbookBySlug(slug: string): EbookType | undefined {
+    db = loadDatabase();
+    return db.ebooks.find(e => e.slug === slug);
+  },
+
+  // Tools
+  getTools(): ToolType[] {
+    db = loadDatabase();
+    return db.tools;
+  },
+
+  // Newsletter
+  addSubscriber(email: string, categories: string[] = ['ai', 'seo', 'digital-marketing']) {
+    db = loadDatabase();
+    const existing = db.subscribers.find(s => s.email.toLowerCase() === email.toLowerCase());
+    if (existing) {
+      existing.categories = Array.from(new Set([...existing.categories, ...categories]));
+      existing.status = 'active';
+    } else {
+      db.subscribers.push({
+        email,
+        subscribedAt: new Date().toISOString(),
+        categories,
+        status: 'active',
+      });
+    }
+    saveDatabase(db);
+    return { success: true, count: db.subscribers.length };
+  },
+
+  getSubscribers() {
+    db = loadDatabase();
+    return db.subscribers;
+  },
+
+  // Site Settings
+  getSiteSettings() {
+    db = loadDatabase();
+    return db.siteSettings;
+  },
+
+  updateSiteSettings(updates: Partial<DatabaseSchema['siteSettings']>) {
+    db = loadDatabase();
+    db.siteSettings = { ...db.siteSettings, ...updates };
+    saveDatabase(db);
+    return db.siteSettings;
+  },
+
+  // Backlinks
+  getBacklinks() {
+    db = loadDatabase();
+    return db.backlinks;
+  },
+
+  // Publishing Queue
+  getPublishingQueue() {
+    db = loadDatabase();
+    return db.publishingQueue;
+  },
+
+  addToPublishingQueue(articleId: string, scheduledFor: string) {
+    db = loadDatabase();
+    const id = `job-${Date.now()}`;
+    const job = {
+      id,
+      articleId,
+      scheduledFor,
+      status: 'queued' as const,
+      retries: 0,
+      log: `Job queued at ${new Date().toISOString()}`,
+    };
+    db.publishingQueue.push(job);
+    saveDatabase(db);
+    return job;
+  },
+
+  processPublishingQueue(): Array<{ articleId: string; title: string }> {
+    db = loadDatabase();
+    const now = new Date().getTime();
+    const published: Array<{ articleId: string; title: string }> = [];
+
+    db.publishingQueue.forEach(job => {
+      if (job.status === 'queued') {
+        const schedTime = new Date(job.scheduledFor).getTime();
+        if (schedTime <= now) {
+          const article = db.articles.find(a => a.id === job.articleId);
+          if (article) {
+            article.status = 'published';
+            article.publishedAt = new Date().toISOString();
+            job.status = 'published';
+            job.log += ` | Published successfully at ${new Date().toISOString()}`;
+            published.push({ articleId: article.id, title: article.title });
+          }
+        }
+      }
+    });
+
+    if (published.length > 0) {
+      saveDatabase(db);
+    }
+    return published;
+  },
+};
