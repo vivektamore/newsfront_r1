@@ -19,20 +19,25 @@ export default function AdminWebStoriesPage() {
   const [newCoverImage, setNewCoverImage] = useState('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80');
 
   // Load stories from API
-  const loadStories = async () => {
+  const loadStories = async (preferredId?: string) => {
     try {
       setIsLoading(true);
-      const res = await fetch('/api/web-stories');
+      const res = await fetch('/api/web-stories', { cache: 'no-store' });
       const data = await res.json();
       if (data.success && Array.isArray(data.stories) && data.stories.length > 0) {
         setStories(data.stories);
-        if (!selectedStory) {
+        const targetId = preferredId || selectedStory?.id;
+        if (!targetId) {
           setSelectedStory(data.stories[0]);
           setActiveSlideIndex(0);
         } else {
-          const updated = data.stories.find((s: WebStoryType) => s.id === selectedStory.id);
-          if (updated) setSelectedStory(updated);
+          const matched = data.stories.find((s: WebStoryType) => s.id === targetId);
+          setSelectedStory(matched || data.stories[0]);
+          if (!matched) setActiveSlideIndex(0);
         }
+      } else if (data.success && Array.isArray(data.stories) && data.stories.length === 0) {
+        setStories([]);
+        setSelectedStory(null);
       }
     } catch (err) {
       console.error('Failed to load stories:', err);
@@ -111,7 +116,7 @@ export default function AdminWebStoriesPage() {
       if (data.success && data.story) {
         setSelectedStory(data.story);
         setFeedbackMsg({ text: 'Web Story updated & published successfully!' });
-        loadStories();
+        await loadStories(data.story.id);
       } else {
         setFeedbackMsg({ text: data.error || 'Failed to update story.', isError: true });
       }
@@ -159,9 +164,9 @@ export default function AdminWebStoriesPage() {
         setShowCreateModal(false);
         setNewTitle('');
         setFeedbackMsg({ text: `Story "${data.story.title}" created successfully!` });
-        await loadStories();
         setSelectedStory(data.story);
         setActiveSlideIndex(0);
+        await loadStories(data.story.id);
       } else {
         alert(data.error || 'Failed to create story.');
       }

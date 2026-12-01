@@ -1,10 +1,13 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { initialArticles, initialAuthors, initialTrends, initialWebStories, initialEbooks, initialTools } from './initialData';
 import { ArticleType, AuthorType, TrendType, WebStoryType, EbookType, ToolType } from '@/types';
 
-// Persistent file path for local state in development
+// Persistent file path for local state in development, with tmp fallback for read-only hosts
 const DATA_FILE = path.join(process.cwd(), '.newsfront_db.json');
+const TMP_DATA_FILE = path.join(os.tmpdir(), '.newsfront_db.json');
+let useTmpFile = false;
 
 interface DatabaseSchema {
   articles: ArticleType[];
@@ -45,8 +48,13 @@ interface DatabaseSchema {
 
 function loadDatabase(): DatabaseSchema {
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      const content = fs.readFileSync(DATA_FILE, 'utf-8');
+    const activeFile = useTmpFile && fs.existsSync(TMP_DATA_FILE) ? TMP_DATA_FILE : DATA_FILE;
+    if (fs.existsSync(activeFile)) {
+      const content = fs.readFileSync(activeFile, 'utf-8');
+      return JSON.parse(content);
+    }
+    if (fs.existsSync(TMP_DATA_FILE)) {
+      const content = fs.readFileSync(TMP_DATA_FILE, 'utf-8');
       return JSON.parse(content);
     }
   } catch (err) {
@@ -88,8 +96,17 @@ function loadDatabase(): DatabaseSchema {
 }
 
 function saveDatabase(data: DatabaseSchema) {
+  const serialized = JSON.stringify(data, null, 2);
+  if (!useTmpFile) {
+    try {
+      fs.writeFileSync(DATA_FILE, serialized, 'utf-8');
+      return;
+    } catch {
+      useTmpFile = true;
+    }
+  }
   try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+    fs.writeFileSync(TMP_DATA_FILE, serialized, 'utf-8');
   } catch (err) {
     console.error('Failed to save database file:', err);
   }
@@ -300,6 +317,7 @@ export const store = {
           ctaLink: '/',
         }
       ],
+      ampConfig: storyData.ampConfig,
     };
 
     db.webStories.unshift(newStory);
@@ -309,8 +327,15 @@ export const store = {
 
   updateWebStory(id: string, updates: Partial<WebStoryType>): WebStoryType | null {
     db = loadDatabase();
-    const index = db.webStories.findIndex(s => s.id === id);
-    if (index === -1) return null;
+    const index = db.webStories.findIndex(
+      s => s.id === id || (updates.slug && s.slug === updates.slug)
+    );
+    if (index === -1) {
+      if (updates.title) {
+        return this.createWebStory({ ...updates, id });
+      }
+      return null;
+    }
 
     db.webStories[index] = {
       ...db.webStories[index],
