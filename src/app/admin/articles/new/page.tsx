@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthorType } from '@/types';
 import { WysiwygEditor } from '@/components/admin/WysiwygEditor';
+import { CATEGORY_DEFINITIONS, getSubcategoriesForCategory, PrimaryCategorySlug } from '@/lib/categories';
 
 function ArticleEditorContent() {
   const router = useRouter();
@@ -15,8 +16,8 @@ function ArticleEditorContent() {
   const [title, setTitle] = useState('');
   const [deck, setDeck] = useState('');
   const [content, setContent] = useState('');
-  const [category, setCategory] = useState<'ai' | 'seo' | 'digital-marketing'>('ai');
-  const [subcategory, setSubcategory] = useState('Generative AI');
+  const [category, setCategory] = useState<PrimaryCategorySlug>('ai');
+  const [subcategory, setSubcategory] = useState(CATEGORY_DEFINITIONS.ai.subcategories[0]);
   const [status, setStatus] = useState<'draft' | 'pending_review' | 'published'>('draft');
   const [slug, setSlug] = useState('');
   const [heroImageUrl, setHeroImageUrl] = useState('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80');
@@ -147,6 +148,16 @@ function ArticleEditorContent() {
     }
   };
 
+  const availableSubcategories = getSubcategoriesForCategory(category);
+
+  const handleCategoryChange = (nextCategory: PrimaryCategorySlug) => {
+    setCategory(nextCategory);
+    const nextSubs = getSubcategoriesForCategory(nextCategory);
+    if (!nextSubs.includes(subcategory)) {
+      setSubcategory(nextSubs[0] || '');
+    }
+  };
+
   const handleAiOutline = () => {
     setAiGenerating(true);
     setTimeout(() => {
@@ -156,6 +167,7 @@ function ArticleEditorContent() {
       setContent(
         `<p class="dropcap">As enterprise corpora expand into the multi-petabyte regime, conventional lexical token indexes face fundamental semantic degradation when evaluating complex multi-clause inquiries.</p>\n\n<h2>The Architecture of Multi-Vector Traversal</h2>\n<p>By coupling dense vector representations with hierarchical navigable small-world (HNSW) graph layers, query evaluation latency drops by 58% while contextual recall across dense semantic queries increases by 2.4x.</p>\n\n<blockquote>\n  "Deterministic citation grounding is the single most critical differentiator between experimental LLM demos and dependable enterprise decision systems."\n  <cite>— NewsFront Research Observatory</cite>\n</blockquote>\n\n<h2>Key Benchmark Observations</h2>\n<p>Our audit of 4.8 million enterprise queries reveals that hybrid retrieval—combining BM25 lexical signals with dense vector cosine similarity—outperformed pure vector approaches in 84% of specialized domain queries.</p>`
       );
+      setCategory('ai');
       setSubcategory('AI Models and LLMs');
       setKeywords('vector search, embeddings, enterprise retrieval, hnsw, bm25');
       setHeroImageUrl('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80');
@@ -417,24 +429,33 @@ function ArticleEditorContent() {
             <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Primary Channel</label>
             <select
               value={category}
-              onChange={(e: any) => setCategory(e.target.value)}
-              className="w-full p-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30]"
+              onChange={(e) => handleCategoryChange(e.target.value as PrimaryCategorySlug)}
+              className="w-full p-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
             >
-              <option value="ai">AI & Technology</option>
-              <option value="seo">SEO & Search</option>
-              <option value="digital-marketing">Digital Marketing</option>
+              {Object.values(CATEGORY_DEFINITIONS).map((cat) => (
+                <option key={cat.slug} value={cat.slug}>
+                  {cat.label}
+                </option>
+              ))}
             </select>
           </div>
 
           <div>
             <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">Subcategory</label>
-            <input
-              type="text"
+            <select
               value={subcategory}
               onChange={(e) => setSubcategory(e.target.value)}
-              placeholder="e.g. Technical SEO or AI Models"
-              className="w-full p-2 rounded-lg border border-slate-200 text-xs text-[#0b1c30]"
-            />
+              className="w-full p-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+            >
+              {subcategory && !availableSubcategories.includes(subcategory) && (
+                <option value={subcategory}>{subcategory} (Current)</option>
+              )}
+              {availableSubcategories.map((sub) => (
+                <option key={sub} value={sub}>
+                  {sub}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

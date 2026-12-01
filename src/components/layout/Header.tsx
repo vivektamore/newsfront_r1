@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { CATEGORY_DEFINITIONS } from '@/lib/categories';
 
 export function Header() {
   const pathname = usePathname();
@@ -11,19 +12,19 @@ export function Header() {
 
   const primaryNavLinks = [
     {
-      label: 'AI & Tech',
+      label: CATEGORY_DEFINITIONS.ai.shortLabel,
       href: '/category/ai',
-      subcategories: ['Generative AI', 'AI Agents', 'LLMs', 'AI Tools', 'AI Ethics'],
+      subcategories: CATEGORY_DEFINITIONS.ai.subcategories,
     },
     {
-      label: 'SEO & Search',
+      label: CATEGORY_DEFINITIONS.seo.shortLabel,
       href: '/category/seo',
-      subcategories: ['Technical SEO', 'Algorithm Updates', 'GEO & AEO', 'Local SEO', 'Ecommerce'],
+      subcategories: CATEGORY_DEFINITIONS.seo.subcategories,
     },
     {
-      label: 'Digital Marketing',
+      label: CATEGORY_DEFINITIONS['digital-marketing'].shortLabel,
       href: '/category/digital-marketing',
-      subcategories: ['Paid Media', 'Content Marketing', 'CRO', 'Email Automation', 'Analytics'],
+      subcategories: CATEGORY_DEFINITIONS['digital-marketing'].subcategories,
     },
     { label: 'Trending', href: '/trending' },
     { label: 'Web Stories', href: '/web-stories' },

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { store } from '@/lib/store';
 import { ArticleCard } from '@/components/ui/ArticleCard';
+import { CATEGORY_DEFINITIONS, PrimaryCategorySlug } from '@/lib/categories';
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -37,33 +38,20 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     }
   }
 
-  const categoryTitles: Record<string, { title: string; subtitle: string; icon: string; subcategories: string[] }> = {
-    ai: {
-      title: 'AI & Technology Intelligence Hub',
-      subtitle: 'Neural model telemetry, autonomous agents, and enterprise generative deployment.',
-      icon: 'psychology',
-      subcategories: ['All', 'Generative AI', 'AI Agents', 'AI Models and LLMs', 'AI Tools', 'AI Automation', 'AI Search', 'AI Ethics'],
-    },
-    seo: {
-      title: 'SEO & Search Intelligence Hub',
-      subtitle: 'Reverse-engineering search algorithms, crawling architecture, and Generative Engine Optimization.',
-      icon: 'query_stats',
-      subcategories: ['All', 'Technical SEO', 'Google Algorithm Updates', 'GEO', 'AEO', 'Schema', 'Enterprise SEO'],
-    },
-    'digital-marketing': {
-      title: 'Digital Marketing & Performance Growth Hub',
-      subtitle: 'Multi-variant autonomous ad creatives, CRO experimentation, and full-funnel attribution.',
-      icon: 'ads_click',
-      subcategories: ['All', 'PPC & Paid Media', 'Content Marketing', 'CRO', 'Marketing Automation', 'Analytics'],
-    },
-  };
-
-  const config = categoryTitles[slug] || {
-    title: `${slug.toUpperCase()} Hub`,
-    subtitle: `Curated editorial investigations in ${slug}.`,
-    icon: 'folder',
-    subcategories: ['All'],
-  };
+  const categoryDef = CATEGORY_DEFINITIONS[slug as PrimaryCategorySlug];
+  const config = categoryDef
+    ? {
+        title: categoryDef.hubTitle,
+        subtitle: categoryDef.hubSubtitle,
+        icon: categoryDef.icon,
+        subcategories: ['All', ...categoryDef.subcategories],
+      }
+    : {
+        title: `${slug.toUpperCase()} Hub`,
+        subtitle: `Curated editorial investigations in ${slug}.`,
+        icon: 'folder',
+        subcategories: ['All'],
+      };
 
   const articles = store.getArticles({
     category: slug,
