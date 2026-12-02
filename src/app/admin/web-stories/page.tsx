@@ -554,7 +554,7 @@ export default function AdminWebStoriesPage() {
                   <span className="material-symbols-outlined text-[12px]">open_in_new</span>
                 </Link>
                 <a
-                  href={`https://validator.ampproject.org/#url=${encodeURIComponent('https://newsfront.io/web-stories/' + selectedStory.slug)}`}
+                  href={`https://validator.ampproject.org/#url=${encodeURIComponent((process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://newsfront.io')).replace(/\/+$/, '') + '/web-stories/' + selectedStory.slug)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-slate-500 hover:text-slate-800 flex items-center gap-0.5"

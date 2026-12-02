@@ -1,7 +1,9 @@
 import { WebStoryType } from '@/types';
+import { absoluteUrl } from '@/lib/siteConfig';
 
 export function generateAmpWebStoryHtml(story: WebStoryType): string {
-  const canonicalUrl = `https://newsfront.io/web-stories/${story.slug}`;
+  const canonicalUrl = absoluteUrl(`/web-stories/${story.slug}`);
+  const logoUrl = absoluteUrl('/logo.png');
   const adClient = story.ampConfig?.adClient || 'ca-pub-newsfront-telemetry';
   const autoAdsEnabled = story.ampConfig?.autoAdsEnabled !== false;
   const analyticsId = story.ampConfig?.analyticsId || 'G-NEWSFRONT';
@@ -25,7 +27,7 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
       name: 'NewsFront',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://newsfront.io/logo.png',
+        url: logoUrl,
       },
     },
     description: story.pages[0]?.subhead || story.title,
@@ -220,7 +222,7 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
       standalone
       title="${story.title.replace(/"/g, '&quot;')}"
       publisher="NewsFront"
-      publisher-logo-src="https://newsfront.io/logo.png"
+      publisher-logo-src="${logoUrl}"
       poster-portrait-src="${story.coverImage}"
       poster-square-src="${posterSquare}"
       poster-landscape-src="${posterLandscape}"

@@ -3,11 +3,13 @@ import os from 'os';
 import path from 'path';
 import { initialArticles, initialAuthors, initialTrends, initialWebStories, initialEbooks, initialTools } from './initialData';
 import { ArticleType, AuthorType, TrendType, WebStoryType, EbookType, ToolType } from '@/types';
+import { loadStateFromMongo, saveStateToMongo } from './db';
 
 // Persistent file path for local state in development, with tmp fallback for read-only hosts
 const DATA_FILE = path.join(process.cwd(), '.newsfront_db.json');
 const TMP_DATA_FILE = path.join(os.tmpdir(), '.newsfront_db.json');
 let useTmpFile = false;
+let mongoHydrated = false;
 
 interface DatabaseSchema {
   articles: ArticleType[];
@@ -43,6 +45,47 @@ interface DatabaseSchema {
     aiAutoPublishingEnabled: boolean;
     defaultTimezone: string;
     activeAiProvider: string;
+    autoBlogEnabled?: boolean;
+    autoBlogProvider?: 'openai' | 'anthropic' | 'gemini';
+    autoBlogIntervalHours?: number;
+    autoBlogAutoPublish?: boolean;
+    autoBlogCategory?: 'ai' | 'seo' | 'digital-marketing';
+    autoBlogTopics?: string[];
+    lastAutoBlogRunAt?: string | null;
+  };
+}
+
+const DEFAULT_AUTO_BLOG_TOPICS = [
+  'Enterprise AI Agents & Multi-Model Orchestration Latency Benchmarks',
+  'Generative Engine Optimization (GEO) & Answer Engine Citation Signals',
+  'Technical SEO Architecture for JavaScript-Heavy Publishing Platforms',
+  'Automated Creative Testing & Attribution Modeling in Paid Acquisition',
+];
+
+function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> | undefined): DatabaseSchema['siteSettings'] {
+  return {
+    siteName: settings?.siteName || 'NewsFront',
+    tagline: settings?.tagline || 'Digital Intelligence & Technology News',
+    announcement:
+      settings?.announcement ||
+      'Google Confirms March 2025 Core Algorithm Update Rollout Complete — Key Volatility Metrics & Recovery Insights',
+    breakingNews:
+      settings?.breakingNews ||
+      'Google Confirms March 2025 Core Algorithm Update Rollout Complete',
+    serpSensorScore: typeof settings?.serpSensorScore === 'number' ? settings.serpSensorScore : 8.9,
+    aiAutoPublishingEnabled: settings?.aiAutoPublishingEnabled ?? true,
+    defaultTimezone: settings?.defaultTimezone || 'Asia/Kolkata',
+    activeAiProvider: settings?.activeAiProvider || 'openai',
+    autoBlogEnabled: settings?.autoBlogEnabled ?? process.env.AUTO_BLOG_ENABLED === 'true',
+    autoBlogProvider: settings?.autoBlogProvider || 'openai',
+    autoBlogIntervalHours: settings?.autoBlogIntervalHours || 12,
+    autoBlogAutoPublish: settings?.autoBlogAutoPublish ?? false,
+    autoBlogCategory: settings?.autoBlogCategory || 'ai',
+    autoBlogTopics:
+      Array.isArray(settings?.autoBlogTopics) && settings.autoBlogTopics.length > 0
+        ? settings.autoBlogTopics
+        : DEFAULT_AUTO_BLOG_TOPICS,
+    lastAutoBlogRunAt: settings?.lastAutoBlogRunAt ?? null,
   };
 }
 
@@ -51,11 +94,15 @@ function loadDatabase(): DatabaseSchema {
     const activeFile = useTmpFile && fs.existsSync(TMP_DATA_FILE) ? TMP_DATA_FILE : DATA_FILE;
     if (fs.existsSync(activeFile)) {
       const content = fs.readFileSync(activeFile, 'utf-8');
-      return JSON.parse(content);
+      const parsed = JSON.parse(content) as DatabaseSchema;
+      parsed.siteSettings = withSettingsDefaults(parsed.siteSettings);
+      return parsed;
     }
     if (fs.existsSync(TMP_DATA_FILE)) {
       const content = fs.readFileSync(TMP_DATA_FILE, 'utf-8');
-      return JSON.parse(content);
+      const parsed = JSON.parse(content) as DatabaseSchema;
+      parsed.siteSettings = withSettingsDefaults(parsed.siteSettings);
+      return parsed;
     }
   } catch (err) {
     console.warn('Could not read existing database file, initializing defaults:', err);
@@ -95,7 +142,7 @@ function loadDatabase(): DatabaseSchema {
   return initialData;
 }
 
-function saveDatabase(data: DatabaseSchema) {
+function writeDiskDatabase(data: DatabaseSchema) {
   const serialized = JSON.stringify(data, null, 2);
   if (!useTmpFile) {
     try {
@@ -109,6 +156,35 @@ function saveDatabase(data: DatabaseSchema) {
     fs.writeFileSync(TMP_DATA_FILE, serialized, 'utf-8');
   } catch (err) {
     console.error('Failed to save database file:', err);
+  }
+}
+
+function saveDatabase(data: DatabaseSchema) {
+  writeDiskDatabase(data);
+  if (process.env.MONGODB_URI) {
+    void saveStateToMongo(data);
+  }
+}
+
+export async function hydrateStoreFromMongo(): Promise<boolean> {
+  if (mongoHydrated || !process.env.MONGODB_URI) return false;
+  mongoHydrated = true;
+  const remoteState = await loadStateFromMongo<DatabaseSchema>();
+  if (remoteState && Array.isArray(remoteState.articles)) {
+    remoteState.siteSettings = withSettingsDefaults(remoteState.siteSettings);
+    db = remoteState;
+    writeDiskDatabase(remoteState);
+    console.log('[Store] Hydrated local cache from MongoDB.');
+    return true;
+  }
+  // Seed MongoDB with initial local database on first boot
+  await saveStateToMongo(db);
+  return false;
+}
+
+export async function flushStoreToMongo(): Promise<void> {
+  if (process.env.MONGODB_URI) {
+    await saveStateToMongo(db);
   }
 }
 

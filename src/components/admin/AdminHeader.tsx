@@ -1,13 +1,26 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface AdminHeaderProps {
   onToggleMobileNav?: () => void;
 }
 
 export function AdminHeader({ onToggleMobileNav }: AdminHeaderProps) {
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      router.push('/admin/login');
+      router.refresh();
+    }
+  };
   return (
     <header className="h-16 bg-white border-b border-[#e2e8f0] px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
       {/* Left: Hamburger (mobile) + Quick Actions & Status */}
@@ -69,9 +82,19 @@ export function AdminHeader({ onToggleMobileNav }: AdminHeaderProps) {
 
         <div className="flex items-center gap-2 pl-1 sm:pl-2">
           <div className="w-8 h-8 rounded-full bg-[#101b32] text-white flex items-center justify-center font-bold text-xs shrink-0">
-            ED
+            SA
           </div>
-          <span className="hidden md:inline text-xs font-bold text-[#0b1c30]">Managing Editor</span>
+          <span className="hidden md:inline text-xs font-bold text-[#0b1c30]">Super Admin</span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="ml-1 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+            title="Sign out of Admin CMS"
+          >
+            <span className="material-symbols-outlined text-[15px]">logout</span>
+            <span className="hidden sm:inline">{loggingOut ? 'Signing out...' : 'Sign Out'}</span>
+          </button>
         </div>
       </div>
     </header>

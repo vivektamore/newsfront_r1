@@ -1,29 +1,52 @@
 /**
- * NewsFront Autonomous Publishing Worker Daemon
- * Runs on cron or persistent process manager (PM2 / tsx)
+ * NewsFront Autonomous Publishing & Auto-Blog Worker Daemon
+ * Runs on persistent process manager (PM2 / tsx / Docker)
  * Target Timezone: Asia/Kolkata
  */
 
-import { store } from '../lib/store';
+import { store, hydrateStoreFromMongo, flushStoreToMongo } from '../lib/store';
+import { runAutoBlogCycle } from '../lib/aiWriter';
 
 console.log('[NewsFront Publishing Worker] Starting autonomous daemon...');
 console.log('[NewsFront Publishing Worker] Timezone: Asia/Kolkata (+05:30)');
 
-function runCycle() {
-  const now = new Date();
-  console.log(`[Worker Cycle ${now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata' })}] Checking scheduled publishing queue...`);
+let isBusy = false;
 
-  const published = store.processPublishingQueue();
-  if (published.length > 0) {
-    console.log(`[Worker Success] Published ${published.length} scheduled articles:`);
-    published.forEach(p => console.log(`  - [${p.articleId}] ${p.title}`));
-  } else {
-    console.log(`[Worker Clean] No scheduled items ready for publication at this second.`);
+async function runCycle() {
+  if (isBusy) return;
+  isBusy = true;
+
+  try {
+    const now = new Date();
+    console.log(
+      `[Worker Cycle ${now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata' })}] Checking publishing queue & auto-blog schedule...`
+    );
+
+    const published = store.processPublishingQueue();
+    if (published.length > 0) {
+      console.log(`[Worker Success] Published ${published.length} scheduled articles:`);
+      published.forEach((p) => console.log(`  - [${p.articleId}] ${p.title}`));
+    }
+
+    const autoBlog = await runAutoBlogCycle();
+    if (autoBlog.ran && autoBlog.article) {
+      console.log(
+        `[Auto-Blog Success] Generated (${autoBlog.mode} via ${autoBlog.providerUsed}): [${autoBlog.article.status}] ${autoBlog.article.title}`
+      );
+    }
+
+    await flushStoreToMongo();
+  } catch (err) {
+    console.error('[Worker Error]', err);
+  } finally {
+    isBusy = false;
   }
 }
 
-// Run immediately on boot
-runCycle();
+async function boot() {
+  await hydrateStoreFromMongo();
+  await runCycle();
+  setInterval(runCycle, 30000);
+}
 
-// Loop every 30 seconds
-setInterval(runCycle, 30000);
+void boot();

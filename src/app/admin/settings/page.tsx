@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export default function AdminSettingsPage() {
   const [siteName, setSiteName] = useState('NewsFront');
@@ -8,11 +8,64 @@ export default function AdminSettingsPage() {
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [serpVol, setSerpVol] = useState('8.9');
   const [autoPublish, setAutoPublish] = useState(true);
+  const [envStatus, setEnvStatus] = useState<{
+    siteUrl: string;
+    mongodbConfigured: boolean;
+    openaiConfigured: boolean;
+    geminiConfigured: boolean;
+    anthropicConfigured: boolean;
+    cronSecretConfigured: boolean;
+  } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+  useEffect(() => {
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.settings) {
+          setSiteName(data.settings.siteName || 'NewsFront');
+          setTagline(data.settings.tagline || '');
+          setTimezone(data.settings.defaultTimezone || 'Asia/Kolkata');
+          setSerpVol(String(data.settings.serpSensorScore ?? '8.9'));
+          setAutoPublish(Boolean(data.settings.aiAutoPublishingEnabled));
+        }
+        if (data.environment) {
+          setEnvStatus(data.environment);
+        }
+      })
+      .catch((err) => console.error('Failed to load settings:', err));
+  }, []);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          siteName,
+          tagline,
+          defaultTimezone: timezone,
+          serpSensorScore: parseFloat(serpVol) || 8.9,
+          aiAutoPublishingEnabled: autoPublish,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.error || 'Failed to persist settings.');
+        return;
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Network error updating settings.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -25,6 +78,12 @@ export default function AdminSettingsPage() {
           Configure site-wide masthead telemetry, default editorial timezones, and background worker modes.
         </p>
       </div>
+
+      {error && (
+        <div className="p-3 rounded-xl bg-[#fef2f2] border border-[#fecaca] text-xs font-semibold text-[#991b1b]">
+          {error}
+        </div>
+      )}
 
       <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-4">
         <div>
@@ -86,15 +145,50 @@ export default function AdminSettingsPage() {
         <div className="pt-4 border-t border-slate-100 flex items-center gap-4">
           <button
             onClick={handleSave}
-            className="px-6 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold transition-colors shadow-sm"
+            disabled={isSaving}
+            className="px-6 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 text-white text-xs font-bold transition-colors shadow-sm"
           >
-            Save Settings
+            {isSaving ? 'Saving...' : 'Save Settings'}
           </button>
           {saved && (
-            <span className="text-xs text-[#10b981] font-bold">✓ Settings successfully updated.</span>
+            <span className="text-xs text-[#10b981] font-bold">✓ Settings persisted to database.</span>
           )}
         </div>
       </div>
+
+      {envStatus && (
+        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-3">
+          <h2 className="font-headline text-sm font-bold text-[#0b1c30]">
+            Production Infrastructure Status (Server Environment)
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">Configured Domain</span>
+              <span className="font-mono font-semibold text-[#0b1c30]">
+                {envStatus.siteUrl || 'Not set (defaulting to newsfront.io)'}
+              </span>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">Database Persistence</span>
+              <span className={`font-bold ${envStatus.mongodbConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {envStatus.mongodbConfigured ? '● MongoDB Connected + Disk Sync' : '○ Local JSON Store (.newsfront_db.json)'}
+              </span>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">AI Providers Configured</span>
+              <span className="font-mono text-[11px] text-[#0b1c30]">
+                OpenAI: {envStatus.openaiConfigured ? '✓' : '—'} | Gemini: {envStatus.geminiConfigured ? '✓' : '—'} | Claude: {envStatus.anthropicConfigured ? '✓' : '—'}
+              </span>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">Cron Worker Token</span>
+              <span className={`font-bold ${envStatus.cronSecretConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {envStatus.cronSecretConfigured ? '● CRON_SECRET Active' : '○ Set CRON_SECRET for Droplet Cron'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

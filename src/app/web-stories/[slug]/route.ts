@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/store';
 import { generateAmpWebStoryHtml } from '@/lib/ampStoryGenerator';
+import { getSiteUrl } from '@/lib/siteConfig';
 
 export async function GET(
   req: NextRequest,
@@ -27,7 +28,7 @@ export async function GET(
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400',
-      'AMP-Access-Control-Allow-Source-Origin': 'https://newsfront.io',
+      'AMP-Access-Control-Allow-Source-Origin': getSiteUrl(),
     },
   });
 }

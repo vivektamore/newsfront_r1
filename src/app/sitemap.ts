@@ -1,8 +1,11 @@
 import { MetadataRoute } from 'next';
 import { store } from '@/lib/store';
+import { getSiteUrl } from '@/lib/siteConfig';
+
+export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://newsfront.io';
+  const baseUrl = getSiteUrl();
   const articles = store.getArticles();
   const authors = store.getAuthors();
   const ebooks = store.getEbooks();

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { store } from '@/lib/store';
 import { ArticleCard } from '@/components/ui/ArticleCard';
+import { absoluteUrl } from '@/lib/siteConfig';
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: ArticlePageProps) {
     title: `${article.title} | NewsFront`,
     description: article.deck || article.summary,
     alternates: {
-      canonical: article.seo.canonicalUrl || `https://newsfront.io/article/${slug}`,
+      canonical: article.seo.canonicalUrl || absoluteUrl(`/article/${slug}`),
     },
     openGraph: {
       title: article.title,

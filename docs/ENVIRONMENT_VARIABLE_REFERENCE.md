@@ -1,27 +1,30 @@
 # NewsFront — Environment Variable Reference
 
 ```bash
-# Core Application Settings
-NEXT_PUBLIC_APP_URL="https://newsfront.io"
+# Core Domain Settings
+NEXT_PUBLIC_SITE_URL="https://yourdomain.com"
+NEXT_PUBLIC_APP_URL="https://yourdomain.com"
 NODE_ENV="production"
+PORT=3000
 
-# Database Configuration (Optional - falls back to persistent local store if unset)
-MONGODB_URI="mongodb+srv://user:pass@cluster.mongodb.net/newsfront?retryWrites=true&w=majority"
+# Admin CMS Authentication & Security (Required in Production)
+ADMIN_EMAIL="admin@yourdomain.com"
+ADMIN_PASSWORD="strong-random-password"
+AUTH_SECRET="64-char-hex-hmac-secret"
+COOKIE_SECURE="true"
 
-# AI Provider Credentials
+# Cron / Autonomous Worker Bearer Token
+CRON_SECRET="64-char-hex-cron-secret"
+
+# Database Configuration (MongoDB + local JSON write-through cache)
+MONGODB_URI="mongodb://127.0.0.1:27017/newsfront"
+
+# AI Auto-Blog Provider Credentials
+AUTO_BLOG_ENABLED="false"
 OPENAI_API_KEY="sk-proj-..."
-ANTHROPIC_API_KEY="sk-ant-..."
+OPENAI_MODEL="gpt-4o-mini"
 GEMINI_API_KEY="AIzaSy..."
-
-# Web Research & Search APIs
-PERPLEXITY_API_KEY="pplx-..."
-
-# Redis Background Queues (Optional)
-REDIS_URL="redis://localhost:6379"
-
-# S3 Compatible Media Storage
-S3_ENDPOINT=""
-S3_BUCKET="newsfront-assets"
-S3_ACCESS_KEY=""
-S3_SECRET_KEY=""
+GEMINI_MODEL="gemini-2.5-flash"
+ANTHROPIC_API_KEY="sk-ant-..."
+ANTHROPIC_MODEL="claude-3-5-sonnet-latest"
 ```

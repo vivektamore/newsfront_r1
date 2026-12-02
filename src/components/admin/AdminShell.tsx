@@ -14,6 +14,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     setMobileNavOpen(false);
   }, [pathname]);
 
+  if (pathname === '/admin/login') {
+    return <>{children}</>;
+  }
+
   return (
     <div className="flex min-h-screen bg-[#f8f9ff]">
       {/* Responsive Sidebar (handles both desktop sticky and mobile drawer) */}

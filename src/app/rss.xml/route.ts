@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { store } from '@/lib/store';
+import { getSiteUrl } from '@/lib/siteConfig';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const articles = store.getArticles({ limit: 50 });
-  const baseUrl = 'https://newsfront.io';
+  const baseUrl = getSiteUrl();
 
   const rssXml = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">

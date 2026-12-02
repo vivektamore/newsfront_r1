@@ -3,11 +3,14 @@ import './globals.css';
 import { TickerBar } from '@/components/layout/TickerBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { getSiteUrl, absoluteUrl } from '@/lib/siteConfig';
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   title: 'NewsFront — Digital Intelligence & Technology News',
   description: 'International digital publishing and market intelligence platform. Real-time telemetry on AI architectures, search systems, and marketing performance.',
-  metadataBase: new URL('https://newsfront.io'),
+  metadataBase: new URL(siteUrl),
   alternates: {
     canonical: '/',
     types: {
@@ -17,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'NewsFront — Digital Intelligence & Technology News',
     description: 'International digital publishing and market intelligence platform.',
-    url: 'https://newsfront.io',
+    url: siteUrl,
     siteName: 'NewsFront',
     type: 'website',
   },
@@ -46,25 +49,25 @@ export default function RootLayout({
               '@graph': [
                 {
                   '@type': 'Organization',
-                  '@id': 'https://newsfront.io/#organization',
+                  '@id': `${siteUrl}/#organization`,
                   name: 'NewsFront',
-                  url: 'https://newsfront.io',
+                  url: siteUrl,
                   logo: {
                     '@type': 'ImageObject',
-                    url: 'https://newsfront.io/logo.png',
+                    url: absoluteUrl('/logo.png'),
                   },
                 },
                 {
                   '@type': 'WebSite',
-                  '@id': 'https://newsfront.io/#website',
-                  url: 'https://newsfront.io',
+                  '@id': `${siteUrl}/#website`,
+                  url: siteUrl,
                   name: 'NewsFront',
                   publisher: {
-                    '@id': 'https://newsfront.io/#organization',
+                    '@id': `${siteUrl}/#organization`,
                   },
                   potentialAction: {
                     '@type': 'SearchAction',
-                    target: 'https://newsfront.io/search?q={search_term_string}',
+                    target: `${siteUrl}/search?q={search_term_string}`,
                     'query-input': 'required name=search_term_string',
                   },
                 },
