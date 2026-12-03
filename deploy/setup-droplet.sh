@@ -15,6 +15,15 @@ if [[ -z "$DOMAIN" || -z "$ADMIN_EMAIL_ARG" ]]; then
   exit 1
 fi
 
+echo "==> 0. Ensuring 2GB swap exists (critical for 512MB/1GB Droplets during Next.js build)..."
+if [[ ! -f /swapfile ]] && [[ $(free -m | awk '/^Mem:/{print $2}') -lt 1500 ]]; then
+  fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 echo "==> 1. Updating system packages & configuring firewall (UFW)..."
 apt-get update -y
 apt-get install -y curl git nginx certbot python3-certbot-nginx ufw openssl docker.io
