@@ -160,7 +160,7 @@ export function Header() {
           </nav>
         </div>
 
-        {/* Right CTA Actions: Search, Newsletter, Admin CMS */}
+        {/* Right CTA Actions: Search, Newsletter */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link
             href="/search"
@@ -180,15 +180,6 @@ export function Header() {
           >
             <span className="hidden xs:inline">Get Newsletter</span>
             <span className="xs:hidden">Join</span>
-          </Link>
-
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 2xl:px-3 2xl:py-2 rounded-lg border border-[#e2e8f0] text-xs font-semibold text-[#0b1c30] hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-            title="Open Editorial CMS Admin"
-          >
-            <span className="material-symbols-outlined text-[16px] text-[#2563eb]">admin_panel_settings</span>
-            <span className="hidden md:inline">Admin CMS</span>
           </Link>
 
           {/* Mobile hamburger button */}
@@ -226,13 +217,6 @@ export function Header() {
             ))}
           </div>
           <div className="pt-2 flex gap-2">
-            <Link
-              href="/admin"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center py-2 rounded-lg bg-slate-100 text-xs font-bold text-[#0f172a]"
-            >
-              CMS Admin
-            </Link>
             <Link
               href="/newsletter"
               onClick={() => setMobileMenuOpen(false)}

@@ -4,7 +4,7 @@ import { store } from '@/lib/store';
 import { ArticleCard } from '@/components/ui/ArticleCard';
 import { MomentumRadar } from '@/components/ui/MomentumRadar';
 
-export const revalidate = 60; // ISR cache
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const allArticles = store.getArticles();
@@ -29,10 +29,6 @@ export default async function HomePage() {
             <span className="inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-[#ba1a1a] animate-ping"></span>
             <span className="text-[0.6875rem] text-[#2563eb] uppercase font-extrabold tracking-widest">
               Global Digital Dispatch
-            </span>
-            <span className="text-slate-300 text-xs">•</span>
-            <span className="text-[0.6875rem] text-slate-500 font-bold uppercase">
-              Edition Vol. IX — No. 74
             </span>
           </div>
 
@@ -69,13 +65,13 @@ export default async function HomePage() {
               Newsroom Ready for Publication
             </h2>
             <p className="text-xs text-slate-500 max-w-md mx-auto mb-5">
-              No articles have been published yet. Sign in to the Admin CMS to write your first story or launch the AI Auto-Blog pipeline.
+              No articles have been published yet. New stories and research dispatches will appear here as soon as they go live.
             </p>
             <Link
-              href="/admin/login"
+              href="/newsletter"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-colors"
             >
-              Open Admin CMS →
+              Subscribe for Updates →
             </Link>
           </div>
         )}

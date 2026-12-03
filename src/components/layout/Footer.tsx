@@ -95,7 +95,7 @@ export function Footer() {
               <li><Link href="/category/digital-marketing" className="hover:text-white transition-colors">Autonomous Ad Creatives</Link></li>
               <li><Link href="/category/digital-marketing" className="hover:text-white transition-colors">Enterprise CRO</Link></li>
               <li><Link href="/tools" className="hover:text-white transition-colors">MarTech Software Directory</Link></li>
-              <li><Link href="/ebooks" className="hover:text-white transition-colors">State of Search 2025</Link></li>
+              <li><Link href="/ebooks" className="hover:text-white transition-colors">Research Reports &amp; eBooks</Link></li>
               <li><Link href="/web-stories" className="hover:text-white transition-colors">Interactive 9:16 Stories</Link></li>
             </ul>
           </div>
@@ -106,8 +106,8 @@ export function Footer() {
             <ul className="space-y-2.5 text-xs text-slate-300">
               <li><Link href="/about" className="hover:text-white transition-colors">About NewsFront</Link></li>
               <li><Link href="/editorial-guidelines" className="hover:text-white transition-colors">Editorial & Verification Policy</Link></li>
-              <li><Link href="/authors/aris-thorne" className="hover:text-white transition-colors">Contributing Fellows</Link></li>
-              <li><Link href="/admin" className="hover:text-white transition-colors">Publishing Newsroom (Admin)</Link></li>
+              <li><Link href="/authors/editorial-desk" className="hover:text-white transition-colors">Editorial Desk</Link></li>
+              <li><Link href="/newsletter" className="hover:text-white transition-colors">Executive Newsletter</Link></li>
               <li><Link href="/contact" className="hover:text-white transition-colors">Press & Inquiries</Link></li>
             </ul>
           </div>
