@@ -32,7 +32,7 @@ export default function AdminOverviewDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#e2e8f0]">
         <div>
           <h1 className="font-headline text-2xl lg:text-3xl font-extrabold text-[#0b1c30]">
-            NewsFront Operations & CMS Studio
+            Unleash Search Optimization — CMS Studio
           </h1>
           <p className="text-xs text-[#434655] mt-1">
             Real-time publishing telemetry, background queuing, and algorithmic monitoring.

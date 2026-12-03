@@ -48,13 +48,12 @@ export function Header() {
       <div className="max-w-[82.5rem] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
         {/* Left: Brand Logo & Desktop Navigation */}
         <div className="flex items-center gap-4 xl:gap-6 shrink-0 min-w-0">
-          <Link href="/" className="flex items-center gap-2 shrink-0 group">
-            <div className="w-8 h-8 rounded-lg bg-[#2563eb] flex items-center justify-center text-white font-extrabold text-lg shadow-sm group-hover:scale-105 transition-transform">
-              N
-            </div>
-            <span className="font-headline text-xl sm:text-2xl font-extrabold tracking-tight text-[#0f172a] uppercase whitespace-nowrap">
-              News<span className="text-[#2563eb]">Front</span>
-            </span>
+          <Link href="/" className="flex items-center shrink-0 group py-1" aria-label="Unleash Search Optimization Home">
+            <img
+              src="/logo.png"
+              alt="Unleash Search Optimization"
+              className="h-4 sm:h-5 xl:h-[18px] 2xl:h-6 w-auto max-w-[200px] sm:max-w-[250px] object-contain"
+            />
           </Link>
 
           {/* Desktop Nav */}

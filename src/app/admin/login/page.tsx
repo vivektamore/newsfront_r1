@@ -46,19 +46,16 @@ function AdminLoginForm() {
     <div className="min-h-screen bg-[#0b132b] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
         <div className="bg-[#101b32] px-6 py-6 text-white border-b border-white/10">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="w-9 h-9 rounded-lg bg-[#2563eb] flex items-center justify-center font-extrabold text-white text-lg">
-              N
-            </div>
-            <div>
-              <span className="font-headline text-lg font-extrabold tracking-tight uppercase block leading-none">
-                NewsFront
-              </span>
-              <span className="text-[10px] text-[#38bdf8] font-bold uppercase tracking-widest">
-                CMS Security Gate
-              </span>
-            </div>
+          <div className="inline-flex items-center bg-white rounded-lg px-3 py-2 mb-3 shadow-xs">
+            <img
+              src="/logo.png"
+              alt="Unleash Search Optimization"
+              className="h-5 w-auto max-w-[240px] object-contain"
+            />
           </div>
+          <span className="text-[10px] text-[#38bdf8] font-bold uppercase tracking-widest block">
+            CMS Security Gate
+          </span>
           <p className="text-xs text-slate-300 mt-2">
             Administrator access only. Sign in to manage editorial content, AI auto-publishing, and site settings.
           </p>

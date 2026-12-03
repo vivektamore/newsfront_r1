@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 
 export default function AdminSettingsPage() {
-  const [siteName, setSiteName] = useState('NewsFront');
-  const [tagline, setTagline] = useState('Digital Intelligence & Technology News');
+  const [siteName, setSiteName] = useState('Unleash Search Optimization');
+  const [tagline, setTagline] = useState('Digital Intelligence, AI Research & Search Optimization');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [serpVol, setSerpVol] = useState('8.9');
   const [autoPublish, setAutoPublish] = useState(true);
@@ -25,7 +25,7 @@ export default function AdminSettingsPage() {
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.settings) {
-          setSiteName(data.settings.siteName || 'NewsFront');
+          setSiteName(data.settings.siteName || 'Unleash Search Optimization');
           setTagline(data.settings.tagline || '');
           setTimezone(data.settings.defaultTimezone || 'Asia/Kolkata');
           setSerpVol(String(data.settings.serpSensorScore ?? '8.9'));
@@ -165,7 +165,7 @@ export default function AdminSettingsPage() {
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-bold uppercase text-slate-400 block">Configured Domain</span>
               <span className="font-mono font-semibold text-[#0b1c30]">
-                {envStatus.siteUrl || 'Not set (defaulting to newsfront.io)'}
+                {envStatus.siteUrl || 'Not set (defaulting to unleashsearchoptimization.com)'}
               </span>
             </div>
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">

@@ -30,7 +30,7 @@ const DEFAULT_HERO_IMAGES: Record<PrimaryCategorySlug, string> = {
 };
 
 function buildPrompt(topic: string, category: PrimaryCategorySlug, allowedSubs: string[]): string {
-  return `You are a senior investigative technology editor at NewsFront. Write a deeply researched, authoritative article on the topic below.
+  return `You are a senior investigative technology editor at Unleash Search Optimization. Write a deeply researched, authoritative article on the topic below.
 
 Topic: "${topic}"
 Primary Channel: ${CATEGORY_DEFINITIONS[category].label}
@@ -43,7 +43,7 @@ Return ONLY valid JSON matching this exact structure (no markdown code fences):
   "summary": "1-sentence concise feed summary",
   "subcategory": "Exact match from allowed subcategories",
   "tags": ["Tag 1", "Tag 2", "Tag 3", "Tag 4"],
-  "content": "Rich HTML editorial body starting with <p class=\\"dropcap\\">...</p>, including <h2> headings, analytical <p> paragraphs, a <blockquote>...<cite>— NewsFront Research</cite></blockquote>, and a <ul><li>...</li></ul> strategic checklist. Target 500-750 words.",
+  "content": "Rich HTML editorial body starting with <p class=\\"dropcap\\">...</p>, including <h2> headings, analytical <p> paragraphs, a <blockquote>...<cite>— Unleash Search Optimization Research</cite></blockquote>, and a <ul><li>...</li></ul> strategic checklist. Target 500-750 words.",
   "faqs": [
     { "question": "Practical question 1", "answer": "Direct evidence-backed answer" },
     { "question": "Practical question 2", "answer": "Direct evidence-backed answer" }
@@ -151,7 +151,7 @@ function buildFallbackDraft(topic: string, category: PrimaryCategorySlug, chosen
       <p>Across our monitored baseline of high-intent enterprise production workloads, significant variances emerge between foundational theory and empirical execution. Grounded evaluation protocols demonstrate notable improvements in latency, semantic retrieval fidelity, and conversational citation retention.</p>
       <blockquote>
         "Continuous empirical validation remains the single highest leverage discipline for digital publishing and engineering leaders in the era of generative autonomy."
-        <cite>— NewsFront AI Research Collective</cite>
+        <cite>— Unleash Search Optimization Research</cite>
       </blockquote>
       <h2>Key Strategic Recommendations</h2>
       <ul>
@@ -242,7 +242,7 @@ export async function generateBlogPost(options: GenerateBlogOptions): Promise<{
     subcategory: finalSubcategory,
     tags: Array.isArray(generated.tags) && generated.tags.length > 0
       ? generated.tags
-      : [finalSubcategory, 'NewsFront Intelligence'],
+      : [finalSubcategory, 'Search Optimization'],
     heroImage: {
       url: DEFAULT_HERO_IMAGES[category],
       alt: `${generated.title} editorial illustration`,
@@ -250,7 +250,7 @@ export async function generateBlogPost(options: GenerateBlogOptions): Promise<{
     status: options.status === 'published' ? 'published' : 'draft',
     sources: [
       { title: `${options.topic} Reference Architecture`, url: 'https://w3c.org', verified: true },
-      { title: 'NewsFront Telemetry Observatory', url: absoluteUrl('/'), verified: true },
+      { title: 'Unleash Search Optimization Research', url: absoluteUrl('/'), verified: true },
     ],
     faqs: Array.isArray(generated.faqs) ? generated.faqs : [],
   });

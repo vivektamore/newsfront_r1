@@ -3,25 +3,30 @@ import './globals.css';
 import { TickerBar } from '@/components/layout/TickerBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { getSiteUrl, absoluteUrl } from '@/lib/siteConfig';
+import { getSiteUrl, absoluteUrl, SITE_NAME, SITE_TAGLINE } from '@/lib/siteConfig';
 
 const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
-  title: 'NewsFront — Digital Intelligence & Technology News',
-  description: 'International digital publishing and market intelligence platform. Real-time telemetry on AI architectures, search systems, and marketing performance.',
+  title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  description: 'Digital publishing and search intelligence platform. Real-time reporting on AI architectures, search systems, and marketing performance.',
   metadataBase: new URL(siteUrl),
+  icons: {
+    icon: '/icon.png',
+    apple: '/icon.png',
+  },
   alternates: {
     canonical: '/',
     types: {
-      'application/rss+xml': [{ url: '/rss.xml', title: 'NewsFront Global RSS Feed' }],
+      'application/rss+xml': [{ url: '/rss.xml', title: `${SITE_NAME} RSS Feed` }],
     },
   },
   openGraph: {
-    title: 'NewsFront — Digital Intelligence & Technology News',
-    description: 'International digital publishing and market intelligence platform.',
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: 'Digital publishing and search intelligence platform.',
     url: siteUrl,
-    siteName: 'NewsFront',
+    siteName: SITE_NAME,
+    images: [{ url: '/logo.jpg' }],
     type: 'website',
   },
 };
@@ -50,7 +55,7 @@ export default function RootLayout({
                 {
                   '@type': 'Organization',
                   '@id': `${siteUrl}/#organization`,
-                  name: 'NewsFront',
+                  name: SITE_NAME,
                   url: siteUrl,
                   logo: {
                     '@type': 'ImageObject',
@@ -61,7 +66,7 @@ export default function RootLayout({
                   '@type': 'WebSite',
                   '@id': `${siteUrl}/#website`,
                   url: siteUrl,
-                  name: 'NewsFront',
+                  name: SITE_NAME,
                   publisher: {
                     '@id': `${siteUrl}/#organization`,
                   },

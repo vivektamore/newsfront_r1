@@ -1,5 +1,5 @@
 import { WebStoryType } from '@/types';
-import { absoluteUrl } from '@/lib/siteConfig';
+import { absoluteUrl, SITE_NAME } from '@/lib/siteConfig';
 
 export function generateAmpWebStoryHtml(story: WebStoryType): string {
   const canonicalUrl = absoluteUrl(`/web-stories/${story.slug}`);
@@ -20,11 +20,11 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
     dateModified: story.publishedAt,
     author: {
       '@type': 'Person',
-      name: story.author?.name || 'NewsFront Editorial Staff',
+      name: story.author?.name || `${SITE_NAME} Editorial`,
     },
     publisher: {
       '@type': 'Organization',
-      name: 'NewsFront',
+      name: SITE_NAME,
       logo: {
         '@type': 'ImageObject',
         url: logoUrl,
@@ -97,7 +97,7 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
                 : ''
             }
             <div class="author-tag" animate-in="fade-in" animate-in-delay="0.4s">
-              <span class="byline">By ${story.author?.name || 'NewsFront Editorial Staff'}</span>
+              <span class="byline">By ${story.author?.name || `${SITE_NAME} Editorial`}</span>
             </div>
           </div>
         </amp-story-grid-layer>
@@ -112,7 +112,7 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
 <html ⚡ lang="en">
   <head>
     <meta charset="utf-8">
-    <title>${story.title} | NewsFront Visual Stories</title>
+    <title>${story.title} | ${SITE_NAME} Visual Stories</title>
     <link rel="canonical" href="${canonicalUrl}">
     <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
 
@@ -221,7 +221,7 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
     <amp-story
       standalone
       title="${story.title.replace(/"/g, '&quot;')}"
-      publisher="NewsFront"
+      publisher="${SITE_NAME}"
       publisher-logo-src="${logoUrl}"
       poster-portrait-src="${story.coverImage}"
       poster-square-src="${posterSquare}"

@@ -12,10 +12,10 @@ interface ArticlePageProps {
 export async function generateMetadata({ params }: ArticlePageProps) {
   const { slug } = await params;
   const article = store.getArticleBySlug(slug);
-  if (!article) return { title: 'Article Not Found | NewsFront' };
+  if (!article) return { title: 'Article Not Found | Unleash Search Optimization' };
 
   return {
-    title: `${article.title} | NewsFront`,
+    title: `${article.title} | Unleash Search Optimization`,
     description: article.deck || article.summary,
     alternates: {
       canonical: article.seo.canonicalUrl || absoluteUrl(`/article/${slug}`),

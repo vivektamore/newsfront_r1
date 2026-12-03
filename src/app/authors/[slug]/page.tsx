@@ -11,10 +11,10 @@ interface AuthorPageProps {
 export async function generateMetadata({ params }: AuthorPageProps) {
   const { slug } = await params;
   const author = store.getAuthorBySlug(slug);
-  if (!author) return { title: 'Author Not Found | NewsFront' };
+  if (!author) return { title: 'Author Not Found | Unleash Search Optimization' };
 
   return {
-    title: `${author.name} — Contributing Fellow Profile | NewsFront`,
+    title: `${author.name} — Author Profile | Unleash Search Optimization`,
     description: author.bio,
   };
 }

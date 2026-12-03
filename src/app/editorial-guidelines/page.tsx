@@ -1,8 +1,8 @@
 import React from 'react';
 
 export const metadata = {
-  title: 'Editorial & Verification Guidelines | NewsFront',
-  description: 'NewsFront rigorous editorial, fact-checking, AI disclosure, and empirical research standards.',
+  title: 'Editorial & Verification Guidelines | Unleash Search Optimization',
+  description: 'Unleash Search Optimization editorial, fact-checking, AI disclosure, and empirical research standards.',
 };
 
 export default function EditorialGuidelinesPage() {
@@ -12,14 +12,14 @@ export default function EditorialGuidelinesPage() {
         Editorial & Empirical Verification Standards
       </h1>
       <p className="text-sm text-slate-500 mb-8 pb-4 border-b border-slate-200">
-        Effective: March 2025 • Governed by the NewsFront Editorial Board
+        Effective: Governed by the Unleash Search Optimization Editorial Board
       </p>
 
       <div className="prose prose-slate max-w-none text-slate-700 space-y-6 text-sm leading-relaxed">
         <section>
           <h2 className="text-lg font-bold text-[#0b1c30]">1. Primary Telemetry & Empirical Sourcing</h2>
           <p>
-            NewsFront does not publish second-hand hearsay or regurgitated press releases. Every technical report, algorithm volatility score, or benchmark claim must link to primary sensor data, public repository commits, or verified peer-reviewed research.
+            Unleash Search Optimization does not publish second-hand hearsay or regurgitated press releases. Every technical report, algorithm volatility score, or benchmark claim must link to primary sensor data, public repository commits, or verified peer-reviewed research.
           </p>
         </section>
 

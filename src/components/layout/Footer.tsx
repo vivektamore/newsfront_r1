@@ -40,13 +40,12 @@ export function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-10 pb-16 border-b border-white/10">
           {/* Brand Col */}
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-[#2563eb] flex items-center justify-center text-white font-extrabold text-lg">
-                N
-              </div>
-              <span className="font-headline text-2xl font-bold tracking-tight text-white uppercase">
-                News<span className="text-[#38bdf8]">Front</span>
-              </span>
+            <Link href="/" className="inline-flex items-center bg-white rounded-lg px-3 py-2 mb-4 shadow-xs" aria-label="Unleash Search Optimization">
+              <img
+                src="/logo.png"
+                alt="Unleash Search Optimization"
+                className="h-5 w-auto max-w-[220px] object-contain"
+              />
             </Link>
             <p className="text-xs text-slate-400 leading-relaxed mb-4">
               International digital publishing and market intelligence platform. Rigorous telemetry on AI architectures, search systems, and marketing performance.
@@ -104,7 +103,7 @@ export function Footer() {
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#38bdf8] mb-4">Newsroom & Standards</h4>
             <ul className="space-y-2.5 text-xs text-slate-300">
-              <li><Link href="/about" className="hover:text-white transition-colors">About NewsFront</Link></li>
+              <li><Link href="/about" className="hover:text-white transition-colors">About Us</Link></li>
               <li><Link href="/editorial-guidelines" className="hover:text-white transition-colors">Editorial & Verification Policy</Link></li>
               <li><Link href="/authors/editorial-desk" className="hover:text-white transition-colors">Editorial Desk</Link></li>
               <li><Link href="/newsletter" className="hover:text-white transition-colors">Executive Newsletter</Link></li>
@@ -116,7 +115,7 @@ export function Footer() {
         {/* Bottom Disclosures */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex items-center gap-2">
-            <span>© {new Date().getFullYear()} NewsFront Publishing Global Ltd. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} Unleash Search Optimization. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-6">
             <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>

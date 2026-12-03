@@ -10,10 +10,10 @@ interface EbookDetailPageProps {
 export async function generateMetadata({ params }: EbookDetailPageProps) {
   const { slug } = await params;
   const ebook = store.getEbookBySlug(slug);
-  if (!ebook) return { title: 'Resource Not Found | NewsFront' };
+  if (!ebook) return { title: 'Resource Not Found | Unleash Search Optimization' };
 
   return {
-    title: `${ebook.title} — Executive Download | NewsFront`,
+    title: `${ebook.title} — Executive Download | Unleash Search Optimization`,
     description: ebook.description,
   };
 }

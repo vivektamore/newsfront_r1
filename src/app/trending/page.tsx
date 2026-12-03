@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { store } from '@/lib/store';
 
 export const metadata = {
-  title: 'Trending Now & Industry Intelligence Radar | NewsFront',
+  title: 'Trending Now & Industry Intelligence Radar | Unleash Search Optimization',
   description: 'Real-time telemetry tracking emerging technology shifts, algorithmic volatility, and digital marketing trends.',
 };
 

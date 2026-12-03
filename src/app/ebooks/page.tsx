@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { store } from '@/lib/store';
 
 export const metadata = {
-  title: 'Resource Library: Research Reports, eBooks & Playbooks | NewsFront',
+  title: 'Resource Library: Research Reports, eBooks & Playbooks | Unleash Search Optimization',
   description: 'In-depth benchmark studies, executive monographs, and enterprise implementation playbooks.',
 };
 

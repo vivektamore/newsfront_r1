@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: CategoryPageProps) {
 
   const title = titles[slug] || `${slug.toUpperCase()} Intelligence Hub`;
   return {
-    title: `${title} | NewsFront`,
+    title: `${title} | Unleash Search Optimization`,
     description: `Definitive editorial investigations, benchmarks, and tactical guides in ${slug}.`,
   };
 }

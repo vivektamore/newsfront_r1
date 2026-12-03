@@ -61,16 +61,16 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
       <div>
         {/* Brand */}
         <div className="p-5 border-b border-white/10 flex items-center justify-between">
-          <Link href="/admin" onClick={onCloseMobile} className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#2563eb] flex items-center justify-center font-extrabold text-white text-base">
-              N
+          <Link href="/admin" onClick={onCloseMobile} className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#16a34a] flex items-center justify-center font-extrabold text-white text-base shrink-0">
+              U
             </div>
-            <div>
-              <span className="font-headline text-base font-extrabold text-white tracking-tight uppercase block leading-none">
-                NewsFront
+            <div className="min-w-0">
+              <span className="font-headline text-xs font-extrabold text-white tracking-tight uppercase block leading-tight truncate">
+                Unleash Search
               </span>
-              <span className="text-[10px] text-[#38bdf8] font-bold uppercase tracking-widest">
-                CMS Studio v2.0
+              <span className="text-[10px] text-[#4ade80] font-bold uppercase tracking-widest block">
+                CMS Studio
               </span>
             </div>
           </Link>

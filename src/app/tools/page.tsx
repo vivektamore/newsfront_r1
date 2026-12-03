@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { store } from '@/lib/store';
 
 export const metadata = {
-  title: 'Industry Tools, AI Software & MarTech Directory | NewsFront',
+  title: 'Industry Tools, AI Software & MarTech Directory | Unleash Search Optimization',
   description: 'Vetted, benchmarked, and reviewed AI writing, SEO, and marketing automation software tools.',
 };
 

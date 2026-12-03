@@ -3,10 +3,10 @@ import { ArticleType, AuthorType, TrendType, WebStoryType, EbookType, ToolType }
 export const initialAuthors: AuthorType[] = [
   {
     id: 'auth-editorial',
-    name: 'NewsFront Editorial',
+    name: 'Unleash Editorial',
     slug: 'editorial-desk',
     title: 'Editorial Team',
-    bio: 'Official editorial and research desk publishing verified industry reporting and analysis.',
+    bio: 'Official editorial and research desk at Unleash Search Optimization publishing verified industry reporting and analysis.',
     avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
     expertise: ['AI & Technology', 'SEO & Search', 'Digital Marketing'],
     credentials: ['Verified Newsroom Desk'],

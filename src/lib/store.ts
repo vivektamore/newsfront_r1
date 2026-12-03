@@ -64,14 +64,14 @@ const DEFAULT_AUTO_BLOG_TOPICS = [
 
 function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> | undefined): DatabaseSchema['siteSettings'] {
   return {
-    siteName: settings?.siteName || 'NewsFront',
-    tagline: settings?.tagline || 'Digital Intelligence & Technology News',
+    siteName: settings?.siteName || 'Unleash Search Optimization',
+    tagline: settings?.tagline || 'Digital Intelligence, AI Research & Search Optimization',
     announcement:
       settings?.announcement ||
       'Real-time reporting on AI architectures, search systems, and digital growth.',
     breakingNews:
       settings?.breakingNews ||
-      'NewsFront Live Dispatch',
+      'Unleash Search Optimization Dispatch',
     serpSensorScore: typeof settings?.serpSensorScore === 'number' ? settings.serpSensorScore : 0,
     aiAutoPublishingEnabled: settings?.aiAutoPublishingEnabled ?? true,
     defaultTimezone: settings?.defaultTimezone || 'Asia/Kolkata',
@@ -119,10 +119,10 @@ function loadDatabase(): DatabaseSchema {
     publishingQueue: [],
     backlinks: [],
     siteSettings: {
-      siteName: 'NewsFront',
-      tagline: 'Digital Intelligence & Technology News',
+      siteName: 'Unleash Search Optimization',
+      tagline: 'Digital Intelligence, AI Research & Search Optimization',
       announcement: 'Real-time reporting on AI architectures, search systems, and digital growth.',
-      breakingNews: 'NewsFront Live Dispatch',
+      breakingNews: 'Unleash Search Optimization Dispatch',
       serpSensorScore: 0,
       aiAutoPublishingEnabled: true,
       defaultTimezone: 'Asia/Kolkata',

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { store } from '@/lib/store';
-import { getSiteUrl } from '@/lib/siteConfig';
+import { getSiteUrl, SITE_NAME } from '@/lib/siteConfig';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ export async function GET() {
   const rssXml = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>NewsFront — Digital Intelligence &amp; Technology News</title>
+  <title>${SITE_NAME} — Digital Intelligence &amp; Search Optimization</title>
   <link>${baseUrl}</link>
   <description>Rigorous telemetry and investigative reporting on AI models, search systems, and marketing performance.</description>
   <language>en-us</language>
