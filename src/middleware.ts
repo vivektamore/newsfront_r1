@@ -7,6 +7,30 @@ import {
 
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+function getPublicOrigin(req: NextRequest): string {
+  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const hostHeader = req.headers.get('host')?.split(',')[0]?.trim();
+  const rawHost = forwardedHost || hostHeader;
+  const proto =
+    req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
+    req.nextUrl.protocol.replace(':', '') ||
+    'https';
+
+  if (rawHost && !rawHost.startsWith('127.0.0.1') && !rawHost.startsWith('localhost')) {
+    return `${proto}://${rawHost}`;
+  }
+
+  const configuredUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.SITE_URL;
+  if (configuredUrl) {
+    return configuredUrl.trim().replace(/\/+$/, '');
+  }
+
+  return req.nextUrl.origin;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const sessionToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
@@ -15,7 +39,7 @@ export async function middleware(req: NextRequest) {
   // 1. Admin Login Page
   if (pathname === '/admin/login') {
     if (session) {
-      return NextResponse.redirect(new URL('/admin', req.url));
+      return NextResponse.redirect(new URL('/admin', getPublicOrigin(req)));
     }
     const res = NextResponse.next();
     res.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -25,7 +49,7 @@ export async function middleware(req: NextRequest) {
   // 2. All /admin/* CMS Pages require an authenticated admin session
   if (pathname.startsWith('/admin')) {
     if (!session) {
-      const loginUrl = new URL('/admin/login', req.url);
+      const loginUrl = new URL('/admin/login', getPublicOrigin(req));
       loginUrl.searchParams.set('next', pathname);
       return NextResponse.redirect(loginUrl);
     }
