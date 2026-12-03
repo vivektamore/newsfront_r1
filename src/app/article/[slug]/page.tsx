@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { store } from '@/lib/store';
 import { ArticleCard } from '@/components/ui/ArticleCard';
-import { absoluteUrl } from '@/lib/siteConfig';
+import { absoluteUrl, SITE_NAME } from '@/lib/siteConfig';
+import { AdUnit } from '@/components/ads/AdUnit';
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
@@ -40,9 +41,60 @@ export default async function ArticleDetailsPage({ params }: ArticlePageProps) {
   }
 
   const relatedArticles = store.getArticles({ category: article.category, limit: 3 }).filter(a => a.id !== article.id);
+  const settings = store.getSiteSettings();
+  const adsenseClientId = (settings.adsenseClientId || process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || '').trim();
+  const adsenseSlotId = (settings.adsenseSlotId || process.env.NEXT_PUBLIC_ADSENSE_SLOT_ID || '').trim();
+  const canonicalUrl = article.seo.canonicalUrl || absoluteUrl(`/article/${slug}`);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': article.seo.schemaType || 'NewsArticle',
+        mainEntityOfPage: canonicalUrl,
+        headline: article.title,
+        description: article.deck || article.summary,
+        image: [article.heroImage.url],
+        datePublished: article.publishedAt,
+        dateModified: article.updatedAt || article.publishedAt,
+        author: {
+          '@type': 'Person',
+          name: article.author.name,
+          url: absoluteUrl(`/authors/${article.author.slug}`),
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: SITE_NAME,
+          logo: {
+            '@type': 'ImageObject',
+            url: absoluteUrl('/logo.png'),
+          },
+        },
+      },
+      ...(article.faqs && article.faqs.length > 0
+        ? [
+            {
+              '@type': 'FAQPage',
+              mainEntity: article.faqs.map((faq) => ({
+                '@type': 'Question',
+                name: faq.question,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: faq.answer,
+                },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
 
   return (
     <article className="w-full pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Breadcrumbs */}
       <div className="max-w-[55rem] mx-auto px-6 pt-6 pb-4">
         <nav className="flex items-center gap-2 text-xs text-slate-500">
@@ -130,6 +182,8 @@ export default async function ArticleDetailsPage({ params }: ArticlePageProps) {
           dangerouslySetInnerHTML={{ __html: article.content }}
         />
 
+        <AdUnit clientId={adsenseClientId} slotId={adsenseSlotId} />
+
         {/* FAQs Section */}
         {article.faqs && article.faqs.length > 0 && (
           <div className="mt-12 pt-8 border-t border-[#e2e8f0]">
@@ -187,7 +241,7 @@ export default async function ArticleDetailsPage({ params }: ArticlePageProps) {
               href={`/authors/${article.author.slug}`}
               className="text-xs font-bold text-[#2563eb] hover:underline"
             >
-              View Dr. Aris Thorne's Author Dossier & Research Archive →
+              View {article.author.name}&apos;s Author Profile &amp; Archive →
             </Link>
           </div>
         </div>

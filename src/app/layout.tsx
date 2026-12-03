@@ -4,6 +4,9 @@ import { TickerBar } from '@/components/layout/TickerBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { getSiteUrl, absoluteUrl, SITE_NAME, SITE_TAGLINE } from '@/lib/siteConfig';
+import { store } from '@/lib/store';
+
+export const dynamic = 'force-dynamic';
 
 const siteUrl = getSiteUrl();
 
@@ -36,15 +39,48 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const settings = store.getSiteSettings();
+  const gaId = (settings.gaMeasurementId || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '').trim();
+  const adsenseClientId = (settings.adsenseClientId || process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || '').trim();
+  const adsenseEnabled = Boolean(adsenseClientId) && settings.adsenseAutoAdsEnabled !== false;
+  const googleVerification = (settings.googleSiteVerification || process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '').trim();
+  const bingVerification = (settings.bingSiteVerification || process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || '').trim();
+
   return (
     <html lang="en">
       <head>
+        {googleVerification && (
+          <meta name="google-site-verification" content={googleVerification} />
+        )}
+        {bingVerification && (
+          <meta name="msvalidate.01" content={bingVerification} />
+        )}
+        {adsenseClientId && (
+          <meta name="google-adsense-account" content={adsenseClientId} />
+        )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
           rel="stylesheet"
         />
+        {gaId && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(gaId)});`,
+              }}
+            />
+          </>
+        )}
+        {adsenseEnabled && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`}
+            crossOrigin="anonymous"
+          />
+        )}
         {/* Structured Data: Organization & WebSite */}
         <script
           type="application/ld+json"

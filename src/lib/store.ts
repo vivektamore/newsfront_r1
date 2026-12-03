@@ -52,6 +52,12 @@ interface DatabaseSchema {
     autoBlogCategory?: 'ai' | 'seo' | 'digital-marketing';
     autoBlogTopics?: string[];
     lastAutoBlogRunAt?: string | null;
+    gaMeasurementId?: string;
+    adsenseClientId?: string;
+    adsenseSlotId?: string;
+    adsenseAutoAdsEnabled?: boolean;
+    googleSiteVerification?: string;
+    bingSiteVerification?: string;
   };
 }
 
@@ -86,6 +92,12 @@ function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> 
         ? settings.autoBlogTopics
         : DEFAULT_AUTO_BLOG_TOPICS,
     lastAutoBlogRunAt: settings?.lastAutoBlogRunAt ?? null,
+    gaMeasurementId: settings?.gaMeasurementId ?? (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''),
+    adsenseClientId: settings?.adsenseClientId ?? (process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || ''),
+    adsenseSlotId: settings?.adsenseSlotId ?? (process.env.NEXT_PUBLIC_ADSENSE_SLOT_ID || ''),
+    adsenseAutoAdsEnabled: settings?.adsenseAutoAdsEnabled ?? true,
+    googleSiteVerification: settings?.googleSiteVerification ?? (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || ''),
+    bingSiteVerification: settings?.bingSiteVerification ?? (process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || ''),
   };
 }
 

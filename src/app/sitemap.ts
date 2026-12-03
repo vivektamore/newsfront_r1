@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getSiteUrl();
   const articles = store.getArticles();
+  const webStories = store.getWebStories();
   const authors = store.getAuthors();
   const ebooks = store.getEbooks();
 
@@ -30,6 +31,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
+  const webStoryRoutes: MetadataRoute.Sitemap = webStories.map((s) => ({
+    url: `${baseUrl}/web-stories/${s.slug}`,
+    lastModified: new Date(s.publishedAt || Date.now()),
+    changeFrequency: 'weekly',
+    priority: 0.85,
+  }));
+
   const authorRoutes: MetadataRoute.Sitemap = authors.map((auth) => ({
     url: `${baseUrl}/authors/${auth.slug}`,
     lastModified: new Date(),
@@ -44,5 +52,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...articleRoutes, ...authorRoutes, ...ebookRoutes];
+  return [...staticRoutes, ...articleRoutes, ...webStoryRoutes, ...authorRoutes, ...ebookRoutes];
 }

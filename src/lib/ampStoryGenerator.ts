@@ -1,12 +1,22 @@
 import { WebStoryType } from '@/types';
 import { absoluteUrl, SITE_NAME } from '@/lib/siteConfig';
+import { store } from '@/lib/store';
 
 export function generateAmpWebStoryHtml(story: WebStoryType): string {
+  const settings = store.getSiteSettings();
   const canonicalUrl = absoluteUrl(`/web-stories/${story.slug}`);
   const logoUrl = absoluteUrl('/logo.png');
-  const adClient = story.ampConfig?.adClient || 'ca-pub-newsfront-telemetry';
-  const autoAdsEnabled = story.ampConfig?.autoAdsEnabled !== false;
-  const analyticsId = story.ampConfig?.analyticsId || 'G-NEWSFRONT';
+  const adClient =
+    story.ampConfig?.adClient ||
+    settings.adsenseClientId ||
+    process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ||
+    '';
+  const autoAdsEnabled = story.ampConfig?.autoAdsEnabled !== false && Boolean(adClient);
+  const analyticsId =
+    story.ampConfig?.analyticsId ||
+    settings.gaMeasurementId ||
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||
+    '';
   const posterSquare = story.ampConfig?.posterSquare || story.coverImage;
   const posterLandscape = story.ampConfig?.posterLandscape || story.coverImage;
 
@@ -119,8 +129,8 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
     <!-- Official Google AMP Scripts -->
     <script async src="https://cdn.ampproject.org/v0.js"></script>
     <script async custom-element="amp-story" src="https://cdn.ampproject.org/v0/amp-story-1.0.js"></script>
-    <script async custom-element="amp-story-auto-ads" src="https://cdn.ampproject.org/v0/amp-story-auto-ads-0.1.js"></script>
-    <script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>
+    ${autoAdsEnabled ? '<script async custom-element="amp-story-auto-ads" src="https://cdn.ampproject.org/v0/amp-story-auto-ads-0.1.js"></script>' : ''}
+    ${analyticsId ? '<script async custom-element="amp-analytics" src="https://cdn.ampproject.org/v0/amp-analytics-0.1.js"></script>' : ''}
     ${story.pages.some(p => p.type === 'video') ? '<script async custom-element="amp-video" src="https://cdn.ampproject.org/v0/amp-video-0.1.js"></script>' : ''}
 
     <!-- AMP Required Boilerplate -->
@@ -244,7 +254,9 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
       }
 
       <!-- AMP Analytics Component -->
-      <amp-analytics type="googleanalytics">
+      ${
+        analyticsId
+          ? `<amp-analytics type="googleanalytics">
         <script type="application/json">
           {
             "vars": {
@@ -258,7 +270,9 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
             }
           }
         </script>
-      </amp-analytics>
+      </amp-analytics>`
+          : ''
+      }
 
       <!-- Story Pages -->
       ${pagesHtml}

@@ -26,6 +26,13 @@ MYSQL_ROOT_PASSWORD="strong-mysql-root-password"
 # Or single connection string:
 # MYSQL_URI="mysql://user:pass@host:3306/newsfront"
 
+# Google Analytics, AdSense & Search Console Verification (Optional — also configurable in Admin CMS)
+NEXT_PUBLIC_GA_MEASUREMENT_ID="G-XXXXXXXXXX"
+NEXT_PUBLIC_ADSENSE_CLIENT_ID="ca-pub-XXXXXXXXXXXXXXXX"
+NEXT_PUBLIC_ADSENSE_SLOT_ID="1234567890"
+NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=""
+NEXT_PUBLIC_BING_SITE_VERIFICATION=""
+
 # AI Auto-Blog Provider Credentials
 AUTO_BLOG_ENABLED="false"
 OPENAI_API_KEY="sk-proj-..."
