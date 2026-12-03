@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { initialArticles } from '@/lib/initialData';
+import { ArticleType } from '@/types';
 import { ArticleCard } from '@/components/ui/ArticleCard';
 
 function SearchPageContent() {
@@ -11,8 +11,22 @@ function SearchPageContent() {
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [articles, setArticles] = useState<ArticleType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const filteredArticles = initialArticles.filter((article) => {
+  useEffect(() => {
+    fetch('/api/articles', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.articles)) {
+          setArticles(data.articles);
+        }
+      })
+      .catch((err) => console.error('Failed to load searchable articles:', err))
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  const filteredArticles = articles.filter((article) => {
     const matchesQuery =
       !query ||
       article.title.toLowerCase().includes(query.toLowerCase()) ||

@@ -68,11 +68,11 @@ function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> 
     tagline: settings?.tagline || 'Digital Intelligence & Technology News',
     announcement:
       settings?.announcement ||
-      'Google Confirms March 2025 Core Algorithm Update Rollout Complete — Key Volatility Metrics & Recovery Insights',
+      'Real-time reporting on AI architectures, search systems, and digital growth.',
     breakingNews:
       settings?.breakingNews ||
-      'Google Confirms March 2025 Core Algorithm Update Rollout Complete',
-    serpSensorScore: typeof settings?.serpSensorScore === 'number' ? settings.serpSensorScore : 8.9,
+      'NewsFront Live Dispatch',
+    serpSensorScore: typeof settings?.serpSensorScore === 'number' ? settings.serpSensorScore : 0,
     aiAutoPublishingEnabled: settings?.aiAutoPublishingEnabled ?? true,
     defaultTimezone: settings?.defaultTimezone || 'Asia/Kolkata',
     activeAiProvider: settings?.activeAiProvider || 'openai',
@@ -115,26 +115,25 @@ function loadDatabase(): DatabaseSchema {
     webStories: initialWebStories,
     ebooks: initialEbooks,
     tools: initialTools,
-    subscribers: [
-      { email: 'executive.reader@techcorp.com', subscribedAt: '2025-03-01', categories: ['ai', 'seo'], status: 'active' },
-      { email: 'director.seo@globalbrand.com', subscribedAt: '2025-03-05', categories: ['seo'], status: 'active' },
-      { email: 'cmo@growthscale.io', subscribedAt: '2025-03-10', categories: ['digital-marketing'], status: 'active' },
-    ],
+    subscribers: [],
     publishingQueue: [],
-    backlinks: [
-      { id: 'bl-1', targetUrl: '/article/zero-click-search-epoch-generative-engines', sourceDomain: 'techcrunch.com', anchorText: 'NewsFront research report', authorityScore: 92, status: 'active', discoveredDate: '2025-03-14' },
-      { id: 'bl-2', targetUrl: '/article/google-completes-march-2025-core-update', sourceDomain: 'searchengineland.com', anchorText: 'telemetry data across 42,000 domains', authorityScore: 88, status: 'active', discoveredDate: '2025-03-14' },
-      { id: 'bl-3', targetUrl: '/ebooks/the-architecture-of-frontier-search-2025', sourceDomain: 'harvard.edu', anchorText: 'computational retrieval models', authorityScore: 95, status: 'active', discoveredDate: '2025-03-12' },
-    ],
+    backlinks: [],
     siteSettings: {
       siteName: 'NewsFront',
       tagline: 'Digital Intelligence & Technology News',
-      announcement: 'Google Confirms March 2025 Core Algorithm Update Rollout Complete — Key Volatility Metrics & Recovery Insights',
-      breakingNews: 'Google Confirms March 2025 Core Algorithm Update Rollout Complete',
-      serpSensorScore: 8.9,
+      announcement: 'Real-time reporting on AI architectures, search systems, and digital growth.',
+      breakingNews: 'NewsFront Live Dispatch',
+      serpSensorScore: 0,
       aiAutoPublishingEnabled: true,
       defaultTimezone: 'Asia/Kolkata',
       activeAiProvider: 'openai',
+      autoBlogEnabled: process.env.AUTO_BLOG_ENABLED === 'true',
+      autoBlogProvider: 'openai',
+      autoBlogIntervalHours: 12,
+      autoBlogAutoPublish: false,
+      autoBlogCategory: 'ai',
+      autoBlogTopics: DEFAULT_AUTO_BLOG_TOPICS,
+      lastAutoBlogRunAt: null,
     },
   };
 
@@ -197,7 +196,9 @@ export const store = {
     db = loadDatabase();
     let result = [...db.articles];
 
-    if (filter?.status) {
+    if (filter?.status === 'all') {
+      // Return all statuses when explicitly requested
+    } else if (filter?.status) {
       result = result.filter(a => a.status === filter.status);
     } else {
       // Default to published articles for public view unless explicitly queried

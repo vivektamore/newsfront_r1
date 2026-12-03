@@ -8,6 +8,7 @@ interface MomentumRadarProps {
 
 export function MomentumRadar({ trends }: MomentumRadarProps) {
   const top5 = trends.slice(0, 5);
+  if (top5.length === 0) return null;
 
   return (
     <section className="w-full bg-[#eff4ff] py-4 mb-16 border-y border-[#dce9ff]">

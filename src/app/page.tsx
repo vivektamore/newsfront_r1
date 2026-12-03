@@ -40,25 +40,45 @@ export default async function HomePage() {
             <span>Updated: {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
             <span className="hidden sm:inline text-slate-300">|</span>
             <span className="hidden sm:inline font-mono font-bold text-[#005b7c]">
-              SERP SENSOR: 8.9 VOLATILE
+              LIVE TELEMETRY
             </span>
           </div>
         </div>
 
         {/* 8 + 4 Broadsheet Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Dominant Hero Feature (8 Cols) */}
-          <div className="lg:col-span-8">
-            {heroArticle && <ArticleCard article={heroArticle} variant="hero" />}
-          </div>
+        {heroArticle ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Dominant Hero Feature (8 Cols) */}
+            <div className="lg:col-span-8">
+              <ArticleCard article={heroArticle} variant="hero" />
+            </div>
 
-          {/* Supporting Flagship Stories (4 Cols Stacked) */}
-          <div className="lg:col-span-4 flex flex-col gap-6">
-            {flagshipArticles.map((article) => (
-              <ArticleCard key={article.id} article={article} variant="flagship" />
-            ))}
+            {/* Supporting Flagship Stories (4 Cols Stacked) */}
+            {flagshipArticles.length > 0 && (
+              <div className="lg:col-span-4 flex flex-col gap-6">
+                {flagshipArticles.map((article) => (
+                  <ArticleCard key={article.id} article={article} variant="flagship" />
+                ))}
+              </div>
+            )}
           </div>
-        </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+            <span className="material-symbols-outlined text-4xl text-[#2563eb] mb-2">newspaper</span>
+            <h2 className="font-headline text-xl font-bold text-[#0b1c30] mb-1">
+              Newsroom Ready for Publication
+            </h2>
+            <p className="text-xs text-slate-500 max-w-md mx-auto mb-5">
+              No articles have been published yet. Sign in to the Admin CMS to write your first story or launch the AI Auto-Blog pipeline.
+            </p>
+            <Link
+              href="/admin/login"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-colors"
+            >
+              Open Admin CMS →
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* SECTION 4: TRENDING NOW & MOMENTUM RADAR */}
@@ -97,11 +117,17 @@ export default async function HomePage() {
         </div>
 
         {/* 4-Column Dynamic Feed Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {feedArticles.map((article) => (
-            <ArticleCard key={article.id} article={article} variant="feed" />
-          ))}
-        </div>
+        {feedArticles.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {feedArticles.map((article) => (
+              <ArticleCard key={article.id} article={article} variant="feed" />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+            Published stories will appear here automatically.
+          </div>
+        )}
       </section>
 
       {/* SECTION 3: AI INTELLIGENCE HUB (DEEP SLATE SECTION) */}
@@ -128,135 +154,145 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {aiArticles.slice(0, 3).map((article) => (
-              <div key={article.id} className="bg-[#1c2947] rounded-xl p-5 border border-white/10 flex flex-col justify-between hover:border-[#38bdf8]/50 transition-colors">
-                <div>
-                  <div className="aspect-[16/10] w-full rounded-lg overflow-hidden mb-3 bg-black/40">
-                    <img src={article.heroImage.url} alt={article.heroImage.alt} className="w-full h-full object-cover" />
+          {aiArticles.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {aiArticles.slice(0, 3).map((article) => (
+                <div key={article.id} className="bg-[#1c2947] rounded-xl p-5 border border-white/10 flex flex-col justify-between hover:border-[#38bdf8]/50 transition-colors">
+                  <div>
+                    <div className="aspect-[16/10] w-full rounded-lg overflow-hidden mb-3 bg-black/40">
+                      <img src={article.heroImage.url} alt={article.heroImage.alt} className="w-full h-full object-cover" />
+                    </div>
+                    <span className="text-[10px] font-bold text-[#38bdf8] uppercase tracking-wider block mb-1">
+                      {article.subcategory || 'Artificial Intelligence'}
+                    </span>
+                    <Link href={`/article/${article.slug}`}>
+                      <h3 className="font-headline text-base font-bold text-white hover:text-[#38bdf8] transition-colors line-clamp-2">
+                        {article.title}
+                      </h3>
+                    </Link>
+                    <p className="text-xs text-slate-300 mt-2 line-clamp-2">
+                      {article.deck}
+                    </p>
                   </div>
-                  <span className="text-[10px] font-bold text-[#38bdf8] uppercase tracking-wider block mb-1">
-                    {article.subcategory || 'Artificial Intelligence'}
-                  </span>
-                  <Link href={`/article/${article.slug}`}>
-                    <h3 className="font-headline text-base font-bold text-white hover:text-[#38bdf8] transition-colors line-clamp-2">
-                      {article.title}
-                    </h3>
-                  </Link>
-                  <p className="text-xs text-slate-300 mt-2 line-clamp-2">
-                    {article.deck}
-                  </p>
+                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+                    <span>{article.author.name}</span>
+                    <span className="font-mono">{article.readingTimeMinutes}m read</span>
+                  </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-                  <span>{article.author.name}</span>
-                  <span className="font-mono">{article.readingTimeMinutes}m read</span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-[#1c2947] rounded-xl p-8 border border-white/10 text-center text-xs text-slate-300">
+              No AI &amp; Technology stories published yet.
+            </div>
+          )}
         </div>
       </section>
 
       {/* WEB STORIES 9:16 CAROUSEL */}
-      <section className="max-w-[82.5rem] mx-auto px-6 w-full mb-20">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <span className="text-xs font-bold text-[#2563eb] uppercase tracking-wider block mb-1">
-              Visual Narrative Studio
-            </span>
-            <h2 className="font-headline text-2xl lg:text-3xl font-extrabold text-[#0b1c30]">
-              Featured Web Stories (9:16)
-            </h2>
-          </div>
-          <Link href="/web-stories" className="text-xs font-bold text-[#2563eb] hover:underline flex items-center gap-1">
-            View All Stories
-            <span className="material-symbols-outlined text-sm">chevron_right</span>
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {webStories.map((story) => (
-            <Link
-              key={story.id}
-              href={`/web-stories?play=${story.slug}`}
-              className="group relative aspect-[9/16] max-h-[480px] rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-200 block bg-slate-900"
-            >
-              <img
-                src={story.coverImage}
-                alt={story.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
-              />
-              <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
-              <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
-
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                <div className="w-12 h-12 rounded-full bg-white/30 backdrop-blur-md flex items-center justify-center text-white shadow-xl ring-2 ring-white/50">
-                  <span className="material-symbols-outlined text-[28px]">play_arrow</span>
-                </div>
-              </div>
-
-              <div className="absolute top-3 left-3 z-10">
-                <span className="px-2.5 py-1 rounded-full bg-[#2563eb] text-white text-[9px] font-extrabold tracking-wider uppercase shadow-xs">
-                  {story.category}
-                </span>
-              </div>
-              <div className="absolute bottom-4 left-4 right-4 z-10">
-                <h4 className="font-headline text-xs sm:text-sm font-bold text-white group-hover:text-[#38bdf8] transition-colors leading-snug line-clamp-3 drop-shadow-md">
-                  {story.title}
-                </h4>
-                <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-300">
-                  <span className="material-symbols-outlined text-[13px] text-[#38bdf8]">play_circle</span>
-                  <span>{story.pages.length} Slides</span>
-                </div>
-              </div>
+      {webStories.length > 0 && (
+        <section className="max-w-[82.5rem] mx-auto px-6 w-full mb-20">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <span className="text-xs font-bold text-[#2563eb] uppercase tracking-wider block mb-1">
+                Visual Narrative Studio
+              </span>
+              <h2 className="font-headline text-2xl lg:text-3xl font-extrabold text-[#0b1c30]">
+                Featured Web Stories (9:16)
+              </h2>
+            </div>
+            <Link href="/web-stories" className="text-xs font-bold text-[#2563eb] hover:underline flex items-center gap-1">
+              View All Stories
+              <span className="material-symbols-outlined text-sm">chevron_right</span>
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            {webStories.map((story) => (
+              <Link
+                key={story.id}
+                href={`/web-stories?play=${story.slug}`}
+                className="group relative aspect-[9/16] max-h-[480px] rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-200 block bg-slate-900"
+              >
+                <img
+                  src={story.coverImage}
+                  alt={story.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
+                />
+                <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
+
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                  <div className="w-12 h-12 rounded-full bg-white/30 backdrop-blur-md flex items-center justify-center text-white shadow-xl ring-2 ring-white/50">
+                    <span className="material-symbols-outlined text-[28px]">play_arrow</span>
+                  </div>
+                </div>
+
+                <div className="absolute top-3 left-3 z-10">
+                  <span className="px-2.5 py-1 rounded-full bg-[#2563eb] text-white text-[9px] font-extrabold tracking-wider uppercase shadow-xs">
+                    {story.category}
+                  </span>
+                </div>
+                <div className="absolute bottom-4 left-4 right-4 z-10">
+                  <h4 className="font-headline text-xs sm:text-sm font-bold text-white group-hover:text-[#38bdf8] transition-colors leading-snug line-clamp-3 drop-shadow-md">
+                    {story.title}
+                  </h4>
+                  <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-300">
+                    <span className="material-symbols-outlined text-[13px] text-[#38bdf8]">play_circle</span>
+                    <span>{story.pages.length} Slides</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* EBOOKS & RESEARCH INTELLIGENCE */}
-      <section className="max-w-[82.5rem] mx-auto px-6 w-full mb-12">
-        <div className="bg-[#eff4ff] rounded-2xl p-8 border border-[#dce9ff]">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
-            <div className="max-w-xl">
-              <span className="text-[11px] font-bold text-[#2563eb] uppercase tracking-wider block mb-2">
-                Executive Research Monograph
-              </span>
-              <h2 className="font-headline text-2xl lg:text-3xl font-extrabold text-[#0b1c30] mb-3">
-                {ebooks[0]?.title}
-              </h2>
-              <p className="text-sm text-[#434655] leading-relaxed mb-6">
-                {ebooks[0]?.description}
-              </p>
-              <div className="flex items-center gap-4">
-                <Link
-                  href={`/ebooks/${ebooks[0]?.slug}`}
-                  className="px-6 py-3 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2"
-                >
-                  <span className="material-symbols-outlined text-[16px]">download</span>
-                  Download Research Report ({ebooks[0]?.fileSize})
-                </Link>
-                <Link href="/ebooks" className="text-xs font-bold text-[#2563eb] hover:underline">
-                  Browse All Research Reports →
-                </Link>
+      {ebooks[0] && (
+        <section className="max-w-[82.5rem] mx-auto px-6 w-full mb-12">
+          <div className="bg-[#eff4ff] rounded-2xl p-8 border border-[#dce9ff]">
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
+              <div className="max-w-xl">
+                <span className="text-[11px] font-bold text-[#2563eb] uppercase tracking-wider block mb-2">
+                  Executive Research Monograph
+                </span>
+                <h2 className="font-headline text-2xl lg:text-3xl font-extrabold text-[#0b1c30] mb-3">
+                  {ebooks[0].title}
+                </h2>
+                <p className="text-sm text-[#434655] leading-relaxed mb-6">
+                  {ebooks[0].description}
+                </p>
+                <div className="flex items-center gap-4">
+                  <Link
+                    href={`/ebooks/${ebooks[0].slug}`}
+                    className="px-6 py-3 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold transition-all shadow-md inline-flex items-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">download</span>
+                    Download Research Report ({ebooks[0].fileSize})
+                  </Link>
+                  <Link href="/ebooks" className="text-xs font-bold text-[#2563eb] hover:underline">
+                    Browse All Research Reports →
+                  </Link>
+                </div>
               </div>
-            </div>
 
-            <div className="w-full lg:w-72 shrink-0">
-              <div className="aspect-[3/4] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-slate-900 relative">
-                <img
-                  src={ebooks[0]?.coverImage}
-                  alt={ebooks[0]?.title}
-                  className="w-full h-full object-cover opacity-90"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-4">
-                  <span className="text-white text-xs font-bold">{ebooks[0]?.pagesCount} Pages • State of Search 2025</span>
+              <div className="w-full lg:w-72 shrink-0">
+                <div className="aspect-[3/4] rounded-xl overflow-hidden shadow-xl border-4 border-white bg-slate-900 relative">
+                  <img
+                    src={ebooks[0].coverImage}
+                    alt={ebooks[0].title}
+                    className="w-full h-full object-cover opacity-90"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-4">
+                    <span className="text-white text-xs font-bold">{ebooks[0].pagesCount} Pages</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

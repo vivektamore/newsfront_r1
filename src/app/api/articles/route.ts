@@ -1,12 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/store';
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const category = searchParams.get('category') || undefined;
-  const status = searchParams.get('status') || undefined;
+  const requestedStatus = searchParams.get('status') || undefined;
   const search = searchParams.get('q') || undefined;
   const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : undefined;
+
+  let status = requestedStatus;
+  if (requestedStatus && requestedStatus !== 'published') {
+    const session = await verifyAdminSessionToken(req.cookies.get(ADMIN_COOKIE_NAME)?.value);
+    if (!session) {
+      status = 'published';
+    }
+  }
 
   const articles = store.getArticles({ category, status, search, limit });
   return NextResponse.json({ success: true, count: articles.length, articles });

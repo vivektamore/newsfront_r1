@@ -29,8 +29,9 @@ export default function ToolsDirectoryPage() {
       </div>
 
       {/* Directory Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {tools.map((tool) => (
+      {tools.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {tools.map((tool) => (
           <div
             key={tool.id}
             className="bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
@@ -94,7 +95,12 @@ export default function ToolsDirectoryPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-16 text-center text-xs text-slate-500">
+          No tools published in the directory yet.
+        </div>
+      )}
     </div>
   );
 }

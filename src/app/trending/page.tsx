@@ -39,8 +39,9 @@ export default function TrendingPage() {
           </span>
         </div>
 
-        <div className="divide-y divide-slate-100">
-          {trends.map((trend) => (
+        {trends.length > 0 ? (
+          <div className="divide-y divide-slate-100">
+            {trends.map((trend) => (
             <div key={trend.id} className="p-6 hover:bg-slate-50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex items-start gap-4">
                 <span className="font-headline text-3xl font-extrabold text-[#2563eb] shrink-0 w-10">
@@ -82,7 +83,12 @@ export default function TrendingPage() {
               </div>
             </div>
           ))}
-        </div>
+          </div>
+        ) : (
+          <div className="p-16 text-center text-xs text-slate-500">
+            No active monitored trends yet.
+          </div>
+        )}
       </div>
     </div>
   );

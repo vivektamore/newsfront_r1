@@ -13,12 +13,13 @@ export default function AdminOverviewDashboard() {
   const publishedCount = articles.filter(a => a.status === 'published').length;
   const draftCount = articles.filter(a => a.status === 'draft').length;
   const scheduledCount = articles.filter(a => a.status === 'scheduled').length;
+  const totalViews = articles.reduce((acc, a) => acc + (a.stats?.views || 0), 0);
 
   const kpis = [
     { label: 'Published Articles', value: publishedCount, icon: 'check_circle', color: 'text-[#10b981]' },
     { label: 'Drafts & Revisions', value: draftCount, icon: 'edit_document', color: 'text-[#2563eb]' },
     { label: 'Scheduled in Queue', value: scheduledCount + queue.filter(q => q.status === 'queued').length, icon: 'schedule', color: 'text-amber-500' },
-    { label: 'Total Readership Views', value: '428.4K', icon: 'visibility', color: 'text-indigo-600' },
+    { label: 'Total Readership Views', value: totalViews.toLocaleString(), icon: 'visibility', color: 'text-indigo-600' },
     { label: 'Executive Subscribers', value: subscribers.length.toLocaleString(), icon: 'mail', color: 'text-[#005b7c]' },
     { label: 'eBook Downloads', value: ebooks.reduce((acc, e) => acc + e.downloadCount, 0).toLocaleString(), icon: 'download', color: 'text-emerald-600' },
     { label: 'SERP Volatility Sensor', value: `${settings.serpSensorScore} Volatile`, icon: 'query_stats', color: 'text-red-500' },

@@ -29,18 +29,24 @@ export default function AdminBacklinksPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-[#e2e8f0] shadow-sm">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Monitored Backlinks</span>
-          <span className="font-headline text-2xl font-extrabold text-[#0b1c30] mt-1 block">{backlinks.length + 184}</span>
-          <span className="text-[11px] text-[#10b981] font-bold mt-1 block">+24 New this week</span>
+          <span className="font-headline text-2xl font-extrabold text-[#0b1c30] mt-1 block">{backlinks.length}</span>
+          <span className="text-[11px] text-[#10b981] font-bold mt-1 block">Active Referring Domains</span>
         </div>
         <div className="bg-white p-5 rounded-2xl border border-[#e2e8f0] shadow-sm">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Average Domain Authority</span>
-          <span className="font-headline text-2xl font-extrabold text-[#2563eb] mt-1 block">91.6 DA</span>
-          <span className="text-[11px] text-slate-400 mt-1 block">Tier-1 Technology Publications</span>
+          <span className="font-headline text-2xl font-extrabold text-[#2563eb] mt-1 block">
+            {backlinks.length > 0
+              ? `${(backlinks.reduce((s, b) => s + b.authorityScore, 0) / backlinks.length).toFixed(1)} DA`
+              : '0.0 DA'}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Verified Referring Domains</span>
         </div>
         <div className="bg-white p-5 rounded-2xl border border-[#e2e8f0] shadow-sm">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Unlinked Brand Mentions</span>
-          <span className="font-headline text-2xl font-extrabold text-amber-600 mt-1 block">42 Mentions</span>
-          <span className="text-[11px] text-slate-400 mt-1 block">Digital PR Outreach Opportunities</span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Opportunity Links</span>
+          <span className="font-headline text-2xl font-extrabold text-amber-600 mt-1 block">
+            {backlinks.filter((b) => b.status === 'opportunity').length}
+          </span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Digital PR Outreach Queue</span>
         </div>
       </div>
 

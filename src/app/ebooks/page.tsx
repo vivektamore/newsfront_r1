@@ -29,8 +29,9 @@ export default function EbooksPage() {
       </div>
 
       {/* Catalog Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {ebooks.map((ebook) => (
+      {ebooks.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {ebooks.map((ebook) => (
           <div
             key={ebook.id}
             className="bg-white rounded-2xl p-6 border border-[#e2e8f0] shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
@@ -87,7 +88,12 @@ export default function EbooksPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-16 text-center text-xs text-slate-500">
+          No research reports or eBooks published yet.
+        </div>
+      )}
     </div>
   );
 }

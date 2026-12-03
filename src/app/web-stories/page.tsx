@@ -3,27 +3,28 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { initialWebStories } from '@/lib/initialData';
 import { WebStoryType } from '@/types';
 
 function WebStoriesContent() {
   const searchParams = useSearchParams();
   const playSlug = searchParams.get('play');
 
-  const [stories, setStories] = useState<WebStoryType[]>(initialWebStories);
+  const [stories, setStories] = useState<WebStoryType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [activeStory, setActiveStory] = useState<WebStoryType | null>(null);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
 
   // Fetch updated stories from API
   useEffect(() => {
-    fetch('/api/web-stories')
+    fetch('/api/web-stories', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.stories) && data.stories.length > 0) {
+        if (data.success && Array.isArray(data.stories)) {
           setStories(data.stories);
         }
       })
-      .catch((err) => console.error('Error fetching web stories:', err));
+      .catch((err) => console.error('Error fetching web stories:', err))
+      .finally(() => setIsLoading(false));
   }, []);
 
   // Auto-play if slug param is provided
@@ -98,62 +99,72 @@ function WebStoriesContent() {
       </div>
 
       {/* Stories Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
-        {stories.map((story) => (
-          <div
-            key={story.id}
-            onClick={() => openStory(story)}
-            className="group relative aspect-[9/16] max-h-[420px] rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-200 cursor-pointer block bg-slate-900"
-          >
-            <img
-              src={story.coverImage}
-              alt={story.title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
-            />
-            {/* Top gradient for tag contrast */}
-            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
-            {/* Bottom gradient for headline readability */}
-            <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
-
-            {/* Play hover badge */}
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-              <div className="w-12 h-12 rounded-full bg-white/30 backdrop-blur-md flex items-center justify-center text-white shadow-xl ring-2 ring-white/50">
-                <span className="material-symbols-outlined text-[28px]">play_arrow</span>
-              </div>
-            </div>
-
-            <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
-              <span className="px-2.5 py-1 rounded-full bg-[#2563eb] text-white text-[10px] font-extrabold tracking-wider uppercase shadow-xs">
-                {story.category}
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-[#38bdf8] text-[9px] font-mono font-bold uppercase border border-white/20">
-                ⚡ AMP
-              </span>
-            </div>
-
-            <Link
-              href={`/web-stories/${story.slug}`}
-              target="_blank"
-              onClick={(e) => e.stopPropagation()}
-              className="absolute top-3 right-3 z-20 px-2 py-1 rounded bg-black/70 hover:bg-[#2563eb] text-white text-[10px] font-bold flex items-center gap-1 transition-colors border border-white/20"
-              title="Open Official Google AMP Story (Auto-Ads Enabled)"
+      {isLoading ? (
+        <div className="p-12 text-center text-xs text-slate-400 font-mono">Loading web stories...</div>
+      ) : stories.length > 0 ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+          {stories.map((story) => (
+            <div
+              key={story.id}
+              onClick={() => openStory(story)}
+              className="group relative aspect-[9/16] max-h-[420px] rounded-2xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-200 cursor-pointer block bg-slate-900"
             >
-              <span>⚡ AMP</span>
-              <span className="material-symbols-outlined text-[12px]">open_in_new</span>
-            </Link>
+              <img
+                src={story.coverImage}
+                alt={story.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
+              />
+              {/* Top gradient for tag contrast */}
+              <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
+              {/* Bottom gradient for headline readability */}
+              <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
 
-            <div className="absolute bottom-4 left-4 right-4 z-10">
-              <h3 className="font-headline text-xs sm:text-sm font-bold text-white group-hover:text-[#38bdf8] transition-colors leading-snug line-clamp-3 drop-shadow-md">
-                {story.title}
-              </h3>
-              <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-300">
-                <span className="material-symbols-outlined text-[15px] text-[#38bdf8]">play_circle</span>
-                <span>{story.pages.length} Slides</span>
+              {/* Play hover badge */}
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                <div className="w-12 h-12 rounded-full bg-white/30 backdrop-blur-md flex items-center justify-center text-white shadow-xl ring-2 ring-white/50">
+                  <span className="material-symbols-outlined text-[28px]">play_arrow</span>
+                </div>
+              </div>
+
+              <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+                <span className="px-2.5 py-1 rounded-full bg-[#2563eb] text-white text-[10px] font-extrabold tracking-wider uppercase shadow-xs">
+                  {story.category}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-[#38bdf8] text-[9px] font-mono font-bold uppercase border border-white/20">
+                  ⚡ AMP
+                </span>
+              </div>
+
+              <Link
+                href={`/web-stories/${story.slug}`}
+                target="_blank"
+                onClick={(e) => e.stopPropagation()}
+                className="absolute top-3 right-3 z-20 px-2 py-1 rounded bg-black/70 hover:bg-[#2563eb] text-white text-[10px] font-bold flex items-center gap-1 transition-colors border border-white/20"
+                title="Open Official Google AMP Story (Auto-Ads Enabled)"
+              >
+                <span>⚡ AMP</span>
+                <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+              </Link>
+
+              <div className="absolute bottom-4 left-4 right-4 z-10">
+                <h3 className="font-headline text-xs sm:text-sm font-bold text-white group-hover:text-[#38bdf8] transition-colors leading-snug line-clamp-3 drop-shadow-md">
+                  {story.title}
+                </h3>
+                <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-300">
+                  <span className="material-symbols-outlined text-[15px] text-[#38bdf8]">play_circle</span>
+                  <span>{story.pages.length} Slides</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-16 text-center">
+          <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">view_carousel</span>
+          <h3 className="font-headline text-base font-bold text-[#0b1c30] mb-1">No Web Stories Published Yet</h3>
+          <p className="text-xs text-slate-500">Create and publish AMP Web Stories from the Admin Web Stories Studio.</p>
+        </div>
+      )}
 
       {/* 9:16 Interactive Story Viewer Modal */}
       {activeStory && (

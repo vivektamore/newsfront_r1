@@ -122,7 +122,9 @@ done
 echo "==> 6. Installing dependencies & building Next.js production bundle..."
 npm ci
 export NODE_OPTIONS="--max-old-space-size=1024"
+export NODE_OPTIONS="--max-old-space-size=1024"
 npm run build
+unset NODE_OPTIONS
 unset NODE_OPTIONS
 
 echo "==> 7. Starting NewsFront web + worker processes with PM2..."
