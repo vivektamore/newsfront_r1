@@ -17,7 +17,8 @@ fi
 
 echo "==> 1. Updating system packages & configuring firewall (UFW)..."
 apt-get update -y
-apt-get install -y curl git nginx certbot python3-certbot-nginx ufw openssl docker.io docker-compose-v2
+apt-get install -y curl git nginx certbot python3-certbot-nginx ufw openssl docker.io
+apt-get install -y docker-compose-v2 || apt-get install -y docker-compose-plugin || apt-get install -y docker-compose
 
 ufw allow OpenSSH
 ufw allow 'Nginx Full'
@@ -32,8 +33,8 @@ npm install -g pm2
 
 echo "==> 3. Preparing application directory at $APP_DIR..."
 mkdir -p "$APP_DIR"
-if [[ -f "./package.json" ]]; then
-  cp -r . "$APP_DIR"
+if [[ "$(pwd -P)" != "$APP_DIR" && -f "./package.json" ]]; then
+  cp -a . "$APP_DIR"
 fi
 cd "$APP_DIR"
 
