@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/store';
+import { isDatabaseConfigured } from '@/lib/db';
 
 export async function GET() {
   const settings = store.getSiteSettings();
@@ -8,7 +9,7 @@ export async function GET() {
     settings,
     environment: {
       siteUrl: process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || '',
-      mongodbConfigured: Boolean(process.env.MONGODB_URI),
+      mysqlConfigured: isDatabaseConfigured(),
       openaiConfigured: Boolean(process.env.OPENAI_API_KEY),
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       anthropicConfigured: Boolean(process.env.ANTHROPIC_API_KEY),

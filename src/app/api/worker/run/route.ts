@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { store, flushStoreToMongo } from '@/lib/store';
+import { store, flushStoreToDatabase } from '@/lib/store';
 import { runAutoBlogCycle } from '@/lib/aiWriter';
 
 export async function GET(req: NextRequest) {
@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
 
   const publishedArticles = store.processPublishingQueue();
   const autoBlogResult = await runAutoBlogCycle({ force: forceAutoBlog });
-  await flushStoreToMongo();
+  await flushStoreToDatabase();
 
   return NextResponse.json({
     success: true,

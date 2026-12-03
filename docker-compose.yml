@@ -1,12 +1,28 @@
 services:
-  mongo:
-    image: mongo:7
-    container_name: newsfront-mongo
+  mysql:
+    image: mysql:8.0
+    container_name: newsfront-mysql
     restart: unless-stopped
+    command:
+      - --innodb-buffer-pool-size=64M
+      - --performance-schema=OFF
+      - --max-connections=40
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_change_me}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-newsfront}
+      MYSQL_USER: ${MYSQL_USER:-newsfront}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-newsfront_change_me}
     ports:
-      - "127.0.0.1:27017:27017"
+      - "127.0.0.1:3306:3306"
     volumes:
-      - mongo_data:/data/db
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
 
 volumes:
-  mongo_data:
+  mysql_data:

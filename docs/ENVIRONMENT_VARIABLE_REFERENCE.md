@@ -16,8 +16,15 @@ COOKIE_SECURE="true"
 # Cron / Autonomous Worker Bearer Token
 CRON_SECRET="64-char-hex-cron-secret"
 
-# Database Configuration (MongoDB + local JSON write-through cache)
-MONGODB_URI="mongodb://127.0.0.1:27017/newsfront"
+# Database Configuration (MySQL + local JSON write-through cache)
+MYSQL_HOST="127.0.0.1"
+MYSQL_PORT="3306"
+MYSQL_DATABASE="newsfront"
+MYSQL_USER="newsfront"
+MYSQL_PASSWORD="strong-mysql-password"
+MYSQL_ROOT_PASSWORD="strong-mysql-root-password"
+# Or single connection string:
+# MYSQL_URI="mysql://user:pass@host:3306/newsfront"
 
 # AI Auto-Blog Provider Credentials
 AUTO_BLOG_ENABLED="false"

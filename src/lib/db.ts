@@ -1,66 +1,100 @@
-import mongoose from 'mongoose';
+import mysql, { Pool, RowDataPacket } from 'mysql2/promise';
 
-const MONGODB_URI = process.env.MONGODB_URI || '';
+let pool: Pool | null = null;
+let schemaReady = false;
 
-let isConnected = false;
+export function isDatabaseConfigured(): boolean {
+  return Boolean(
+    process.env.MYSQL_URI?.trim() ||
+      process.env.DATABASE_URL?.trim() ||
+      process.env.MYSQL_HOST?.trim()
+  );
+}
 
-const AppStateSchema = new mongoose.Schema(
-  {
-    _id: { type: String, required: true },
-    payload: { type: mongoose.Schema.Types.Mixed, required: true },
-    updatedAt: { type: Date, default: Date.now },
-  },
-  { collection: 'newsfront_state' }
-);
+function getPool(): Pool | null {
+  if (!isDatabaseConfigured()) return null;
+  if (pool) return pool;
 
-const AppStateModel =
-  mongoose.models.AppState || mongoose.model('AppState', AppStateSchema);
-
-export async function connectToDatabase(): Promise<boolean> {
-  if (isConnected && mongoose.connection.readyState === 1) return true;
-  if (!MONGODB_URI) {
-    // Graceful fallback to embedded file store when MONGODB_URI is unset
-    return false;
+  const uri = process.env.MYSQL_URI?.trim() || process.env.DATABASE_URL?.trim();
+  if (uri) {
+    pool = mysql.createPool({
+      uri,
+      waitForConnections: true,
+      connectionLimit: 5,
+      queueLimit: 0,
+    });
+    return pool;
   }
 
+  pool = mysql.createPool({
+    host: process.env.MYSQL_HOST || '127.0.0.1',
+    port: Number(process.env.MYSQL_PORT || 3306),
+    user: process.env.MYSQL_USER || 'newsfront',
+    password: process.env.MYSQL_PASSWORD || '',
+    database: process.env.MYSQL_DATABASE || 'newsfront',
+    waitForConnections: true,
+    connectionLimit: 5,
+    queueLimit: 0,
+  });
+  return pool;
+}
+
+export async function connectToDatabase(): Promise<boolean> {
+  const activePool = getPool();
+  if (!activePool) return false;
+
   try {
-    await mongoose.connect(MONGODB_URI, {
-      bufferCommands: false,
-      serverSelectionTimeoutMS: 5000,
-    });
-    isConnected = true;
-    console.log('[Database] Connected to MongoDB');
+    if (!schemaReady) {
+      await activePool.query(`
+        CREATE TABLE IF NOT EXISTS newsfront_state (
+          id VARCHAR(64) NOT NULL PRIMARY KEY,
+          payload LONGTEXT NOT NULL,
+          updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      `);
+      schemaReady = true;
+      console.log('[Database] Connected to MySQL');
+    }
     return true;
   } catch (error) {
-    console.warn('[Database] MongoDB connection error, falling back to local store:', error);
+    console.warn('[Database] MySQL connection error, falling back to local store:', error);
     return false;
   }
 }
 
-export async function loadStateFromMongo<T>(): Promise<T | null> {
+export async function loadStateFromDatabase<T>(): Promise<T | null> {
   const connected = await connectToDatabase();
-  if (!connected) return null;
+  const activePool = getPool();
+  if (!connected || !activePool) return null;
 
   try {
-    const doc = await AppStateModel.findById('primary').lean<{ payload?: T }>();
-    return doc?.payload ?? null;
+    const [rows] = await activePool.query<Array<RowDataPacket & { payload: string }>>(
+      'SELECT payload FROM newsfront_state WHERE id = ? LIMIT 1',
+      ['primary']
+    );
+    const raw = rows[0]?.payload;
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
   } catch (error) {
-    console.warn('[Database] Failed to read state from MongoDB:', error);
+    console.warn('[Database] Failed to read state from MySQL:', error);
     return null;
   }
 }
 
-export async function saveStateToMongo<T>(payload: T): Promise<void> {
+export async function saveStateToDatabase<T>(payload: T): Promise<void> {
   const connected = await connectToDatabase();
-  if (!connected) return;
+  const activePool = getPool();
+  if (!connected || !activePool) return;
 
   try {
-    await AppStateModel.findByIdAndUpdate(
-      'primary',
-      { payload, updatedAt: new Date() },
-      { upsert: true }
+    const serialized = JSON.stringify(payload);
+    await activePool.query(
+      `INSERT INTO newsfront_state (id, payload)
+       VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE payload = VALUES(payload), updated_at = CURRENT_TIMESTAMP`,
+      ['primary', serialized]
     );
   } catch (error) {
-    console.warn('[Database] Failed to persist state to MongoDB:', error);
+    console.warn('[Database] Failed to persist state to MySQL:', error);
   }
 }

@@ -1,4 +1,4 @@
-import { store, flushStoreToMongo } from '@/lib/store';
+import { store, flushStoreToDatabase } from '@/lib/store';
 import { CATEGORY_DEFINITIONS, getSubcategoriesForCategory, PrimaryCategorySlug } from '@/lib/categories';
 import { absoluteUrl } from '@/lib/siteConfig';
 import { ArticleType } from '@/types';
@@ -255,7 +255,7 @@ export async function generateBlogPost(options: GenerateBlogOptions): Promise<{
     faqs: Array.isArray(generated.faqs) ? generated.faqs : [],
   });
 
-  await flushStoreToMongo();
+  await flushStoreToDatabase();
   return { article, providerUsed, mode };
 }
 
@@ -298,7 +298,7 @@ export async function runAutoBlogCycle(options?: { force?: boolean }): Promise<{
   });
 
   store.updateSiteSettings({ lastAutoBlogRunAt: new Date().toISOString() });
-  await flushStoreToMongo();
+  await flushStoreToDatabase();
 
   return {
     ran: true,

@@ -10,7 +10,7 @@ export default function AdminSettingsPage() {
   const [autoPublish, setAutoPublish] = useState(true);
   const [envStatus, setEnvStatus] = useState<{
     siteUrl: string;
-    mongodbConfigured: boolean;
+    mysqlConfigured: boolean;
     openaiConfigured: boolean;
     geminiConfigured: boolean;
     anthropicConfigured: boolean;
@@ -170,8 +170,8 @@ export default function AdminSettingsPage() {
             </div>
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-bold uppercase text-slate-400 block">Database Persistence</span>
-              <span className={`font-bold ${envStatus.mongodbConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
-                {envStatus.mongodbConfigured ? '● MongoDB Connected + Disk Sync' : '○ Local JSON Store (.newsfront_db.json)'}
+              <span className={`font-bold ${envStatus.mysqlConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {envStatus.mysqlConfigured ? '● MySQL Connected + Disk Sync' : '○ Local JSON Store (.newsfront_db.json)'}
               </span>
             </div>
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">

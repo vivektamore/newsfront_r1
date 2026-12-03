@@ -4,7 +4,7 @@
  * Target Timezone: Asia/Kolkata
  */
 
-import { store, hydrateStoreFromMongo, flushStoreToMongo } from '../lib/store';
+import { store, hydrateStoreFromDatabase, flushStoreToDatabase } from '../lib/store';
 import { runAutoBlogCycle } from '../lib/aiWriter';
 
 console.log('[NewsFront Publishing Worker] Starting autonomous daemon...');
@@ -35,7 +35,7 @@ async function runCycle() {
       );
     }
 
-    await flushStoreToMongo();
+    await flushStoreToDatabase();
   } catch (err) {
     console.error('[Worker Error]', err);
   } finally {
@@ -44,7 +44,7 @@ async function runCycle() {
 }
 
 async function boot() {
-  await hydrateStoreFromMongo();
+  await hydrateStoreFromDatabase();
   await runCycle();
   setInterval(runCycle, 30000);
 }

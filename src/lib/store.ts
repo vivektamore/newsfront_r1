@@ -3,13 +3,13 @@ import os from 'os';
 import path from 'path';
 import { initialArticles, initialAuthors, initialTrends, initialWebStories, initialEbooks, initialTools } from './initialData';
 import { ArticleType, AuthorType, TrendType, WebStoryType, EbookType, ToolType } from '@/types';
-import { loadStateFromMongo, saveStateToMongo } from './db';
+import { isDatabaseConfigured, loadStateFromDatabase, saveStateToDatabase } from './db';
 
 // Persistent file path for local state in development, with tmp fallback for read-only hosts
 const DATA_FILE = path.join(process.cwd(), '.newsfront_db.json');
 const TMP_DATA_FILE = path.join(os.tmpdir(), '.newsfront_db.json');
 let useTmpFile = false;
-let mongoHydrated = false;
+let dbHydrated = false;
 
 interface DatabaseSchema {
   articles: ArticleType[];
@@ -161,30 +161,30 @@ function writeDiskDatabase(data: DatabaseSchema) {
 
 function saveDatabase(data: DatabaseSchema) {
   writeDiskDatabase(data);
-  if (process.env.MONGODB_URI) {
-    void saveStateToMongo(data);
+  if (isDatabaseConfigured()) {
+    void saveStateToDatabase(data);
   }
 }
 
-export async function hydrateStoreFromMongo(): Promise<boolean> {
-  if (mongoHydrated || !process.env.MONGODB_URI) return false;
-  mongoHydrated = true;
-  const remoteState = await loadStateFromMongo<DatabaseSchema>();
+export async function hydrateStoreFromDatabase(): Promise<boolean> {
+  if (dbHydrated || !isDatabaseConfigured()) return false;
+  dbHydrated = true;
+  const remoteState = await loadStateFromDatabase<DatabaseSchema>();
   if (remoteState && Array.isArray(remoteState.articles)) {
     remoteState.siteSettings = withSettingsDefaults(remoteState.siteSettings);
     db = remoteState;
     writeDiskDatabase(remoteState);
-    console.log('[Store] Hydrated local cache from MongoDB.');
+    console.log('[Store] Hydrated local cache from MySQL.');
     return true;
   }
-  // Seed MongoDB with initial local database on first boot
-  await saveStateToMongo(db);
+  // Seed MySQL with initial local database on first boot
+  await saveStateToDatabase(db);
   return false;
 }
 
-export async function flushStoreToMongo(): Promise<void> {
-  if (process.env.MONGODB_URI) {
-    await saveStateToMongo(db);
+export async function flushStoreToDatabase(): Promise<void> {
+  if (isDatabaseConfigured()) {
+    await saveStateToDatabase(db);
   }
 }
 

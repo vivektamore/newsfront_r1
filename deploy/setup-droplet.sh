@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ============================================================
-# NewsFront — DigitalOcean Ubuntu 24.04 Droplet Bootstrap
+# NewsFront — DigitalOcean Ubuntu 24.04 Droplet Bootstrap (MySQL)
 # Usage: sudo bash deploy/setup-droplet.sh yourdomain.com admin@yourdomain.com
 # ============================================================
 
@@ -47,15 +47,13 @@ if [[ "$(pwd -P)" != "$APP_DIR" && -f "./package.json" ]]; then
 fi
 cd "$APP_DIR"
 
-echo "==> 4. Starting local MongoDB container (bound to 127.0.0.1:27017)..."
-systemctl enable --now docker
-docker compose up -d mongo
-
-echo "==> 5. Creating production .env if missing..."
+echo "==> 4. Creating/updating production .env with MySQL & Admin secrets..."
 if [[ ! -f ".env" ]]; then
   AUTH_SECRET_GEN=$(openssl rand -hex 32)
   CRON_SECRET_GEN=$(openssl rand -hex 32)
   ADMIN_PASS_GEN=$(openssl rand -base64 18)
+  MYSQL_PASS_GEN=$(openssl rand -hex 16)
+  MYSQL_ROOT_GEN=$(openssl rand -hex 16)
 
   cat > .env <<EOF
 NEXT_PUBLIC_SITE_URL="https://${DOMAIN}"
@@ -69,7 +67,13 @@ AUTH_SECRET="${AUTH_SECRET_GEN}"
 COOKIE_SECURE="true"
 
 CRON_SECRET="${CRON_SECRET_GEN}"
-MONGODB_URI="mongodb://127.0.0.1:27017/newsfront"
+
+MYSQL_HOST="127.0.0.1"
+MYSQL_PORT="3306"
+MYSQL_DATABASE="newsfront"
+MYSQL_USER="newsfront"
+MYSQL_PASSWORD="${MYSQL_PASS_GEN}"
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_GEN}"
 
 AUTO_BLOG_ENABLED="false"
 OPENAI_API_KEY=""
@@ -81,19 +85,48 @@ ANTHROPIC_MODEL="claude-3-5-sonnet-latest"
 EOF
   chmod 600 .env
   echo "------------------------------------------------------------"
-  echo "Generated initial Admin credentials in $APP_DIR/.env:"
+  echo "Generated initial credentials in $APP_DIR/.env:"
   echo "  ADMIN_EMAIL:    ${ADMIN_EMAIL_ARG}"
   echo "  ADMIN_PASSWORD: ${ADMIN_PASS_GEN}"
-  echo "Change ADMIN_PASSWORD and add your AI API keys in $APP_DIR/.env"
+  echo "  MYSQL_PASSWORD: ${MYSQL_PASS_GEN}"
   echo "------------------------------------------------------------"
+elif ! grep -q "^MYSQL_HOST=" .env && ! grep -q "^MYSQL_URI=" .env; then
+  MYSQL_PASS_GEN=$(openssl rand -hex 16)
+  MYSQL_ROOT_GEN=$(openssl rand -hex 16)
+  cat >> .env <<EOF
+
+MYSQL_HOST="127.0.0.1"
+MYSQL_PORT="3306"
+MYSQL_DATABASE="newsfront"
+MYSQL_USER="newsfront"
+MYSQL_PASSWORD="${MYSQL_PASS_GEN}"
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_GEN}"
+EOF
+  chmod 600 .env
+  echo "Added MySQL configuration to existing $APP_DIR/.env."
 fi
+
+echo "==> 5. Starting MySQL 8 container (bound to 127.0.0.1:3306, tuned for low RAM)..."
+systemctl enable --now docker
+docker rm -f newsfront-mongo >/dev/null 2>&1 || true
+docker compose up -d mysql
+
+echo "==> Waiting for MySQL to accept connections..."
+for i in {1..30}; do
+  if docker compose exec -T mysql mysqladmin ping -h 127.0.0.1 --silent >/dev/null 2>&1; then
+    break
+  fi
+  sleep 2
+done
 
 echo "==> 6. Installing dependencies & building Next.js production bundle..."
 npm ci
+export NODE_OPTIONS="--max-old-space-size=1024"
 npm run build
+unset NODE_OPTIONS
 
 echo "==> 7. Starting NewsFront web + worker processes with PM2..."
-pm2 start ecosystem.config.cjs
+pm2 restart ecosystem.config.cjs --update-env || pm2 start ecosystem.config.cjs
 pm2 save
 pm2 startup systemd -u root --hp /root | tail -n 1 | bash || true
 
