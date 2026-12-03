@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { store } from '@/lib/store';
 import { ArticleCard } from '@/components/ui/ArticleCard';
 import { MomentumRadar } from '@/components/ui/MomentumRadar';
+import { AdUnit } from '@/components/ads/AdUnit';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,9 @@ export default async function HomePage() {
   const trends = store.getTrends();
   const webStories = store.getWebStories();
   const ebooks = store.getEbooks();
+  const settings = store.getSiteSettings();
+  const adsenseClientId = (settings.adsenseClientId || process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || '').trim();
+  const adsenseSlotId = (settings.adsenseSlotId || process.env.NEXT_PUBLIC_ADSENSE_SLOT_ID || '').trim();
 
   const heroArticle = allArticles[0];
   const flagshipArticles = allArticles.slice(1, 3);
@@ -124,6 +128,7 @@ export default async function HomePage() {
             Published stories will appear here automatically.
           </div>
         )}
+        <AdUnit clientId={adsenseClientId} slotId={adsenseSlotId} />
       </section>
 
       {/* SECTION 3: AI INTELLIGENCE HUB (DEEP SLATE SECTION) */}
