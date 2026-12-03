@@ -19,10 +19,11 @@ function getPool(): Pool | null {
   if (uri) {
     pool = mysql.createPool({
       uri,
+      allowPublicKeyRetrieval: true,
       waitForConnections: true,
       connectionLimit: 5,
       queueLimit: 0,
-    });
+    } as mysql.PoolOptions);
     return pool;
   }
 
@@ -32,10 +33,11 @@ function getPool(): Pool | null {
     user: process.env.MYSQL_USER || 'newsfront',
     password: process.env.MYSQL_PASSWORD || '',
     database: process.env.MYSQL_DATABASE || 'newsfront',
+    allowPublicKeyRetrieval: true,
     waitForConnections: true,
     connectionLimit: 5,
     queueLimit: 0,
-  });
+  } as mysql.PoolOptions);
   return pool;
 }
 
