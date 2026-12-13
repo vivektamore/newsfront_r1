@@ -640,15 +640,13 @@ export default function AiIntelligenceAdminPage() {
               >
                 Open in Newsroom Editor →
               </Link>
-              {generatedArticle.status === 'published' && (
-                <Link
-                  href={`/article/${generatedArticle.slug}`}
-                  target="_blank"
-                  className="text-xs font-bold text-emerald-700 hover:underline"
-                >
-                  View Live Article →
-                </Link>
-              )}
+              <Link
+                href={`/article/${generatedArticle.slug}`}
+                target="_blank"
+                className="text-xs font-bold text-emerald-700 hover:underline"
+              >
+                {generatedArticle.status === 'published' ? 'View Live Article →' : 'Preview Draft Article →'}
+              </Link>
             </div>
           </div>
         )}
