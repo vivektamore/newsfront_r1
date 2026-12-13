@@ -10,6 +10,7 @@ export default function AdminWebStoriesPage() {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAutoGenerating, setIsAutoGenerating] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
   // New story modal state
@@ -194,6 +195,30 @@ export default function AdminWebStoriesPage() {
     }
   };
 
+  const handleAutoGenerateStory = async () => {
+    setIsAutoGenerating(true);
+    setFeedbackMsg(null);
+    try {
+      const res = await fetch('/api/worker/run?autowebstory=1', { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success && data.autoWebStory?.ran && data.autoWebStory.storyId) {
+        await loadStories(data.autoWebStory.storyId);
+        setFeedbackMsg({
+          text: `Auto Web Story generated: "${data.autoWebStory.storyTitle}" (${data.autoWebStory.mode}).`,
+        });
+      } else {
+        setFeedbackMsg({
+          text: data.autoWebStory?.reason || 'Could not auto-generate Web Story.',
+          isError: true,
+        });
+      }
+    } catch (err: any) {
+      setFeedbackMsg({ text: err.message || 'Error auto-generating Web Story.', isError: true });
+    } finally {
+      setIsAutoGenerating(false);
+    }
+  };
+
   const currentSlide = selectedStory?.pages[activeSlideIndex] || selectedStory?.pages[0];
 
   return (
@@ -209,13 +234,31 @@ export default function AdminWebStoriesPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-colors shadow-sm inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <span className="material-symbols-outlined text-[16px]">add</span>
-          Create New Web Story
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Link
+            href="/admin/ai#auto-web-story"
+            className="px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-[#0b1c30] text-xs font-bold hover:border-[#2563eb] transition-colors inline-flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[16px] text-[#2563eb]">schedule</span>
+            Auto-Story Schedule
+          </Link>
+          <button
+            type="button"
+            onClick={handleAutoGenerateStory}
+            disabled={isAutoGenerating}
+            className="px-3.5 py-2.5 rounded-lg bg-[#101b32] text-white text-xs font-bold hover:bg-[#1c2947] transition-colors shadow-sm inline-flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+            {isAutoGenerating ? 'Generating...' : 'Auto-Generate AI Story'}
+          </button>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="px-4 py-2.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-colors shadow-sm inline-flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            Create New Web Story
+          </button>
+        </div>
       </div>
 
       {/* Feedback Banner */}

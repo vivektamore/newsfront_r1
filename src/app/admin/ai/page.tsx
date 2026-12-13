@@ -859,7 +859,7 @@ export default function AiIntelligenceAdminPage() {
       </div>
 
       {/* Autonomous Auto Web Story Pipeline */}
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-5">
+      <div id="auto-web-story" className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h3 className="font-headline text-base font-bold text-[#0b1c30] flex items-center gap-2">
