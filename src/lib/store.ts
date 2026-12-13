@@ -53,6 +53,13 @@ interface DatabaseSchema {
     autoBlogTopics?: string[];
     autoBlogUseLiveTrends?: boolean;
     lastAutoBlogRunAt?: string | null;
+    autoWebStoryEnabled?: boolean;
+    autoWebStoryProvider?: 'openai' | 'anthropic' | 'gemini';
+    autoWebStoryIntervalHours?: number;
+    autoWebStoryCategory?: 'ai' | 'seo' | 'digital-marketing';
+    autoWebStorySlidesCount?: number;
+    autoWebStorySourceMode?: 'latest_articles' | 'live_trends';
+    lastAutoWebStoryRunAt?: string | null;
     articleRequirements?: {
       targetWords: string;
       tone: string;
@@ -115,6 +122,13 @@ function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> 
         : DEFAULT_AUTO_BLOG_TOPICS,
     autoBlogUseLiveTrends: settings?.autoBlogUseLiveTrends ?? true,
     lastAutoBlogRunAt: settings?.lastAutoBlogRunAt ?? null,
+    autoWebStoryEnabled: settings?.autoWebStoryEnabled ?? false,
+    autoWebStoryProvider: settings?.autoWebStoryProvider || 'openai',
+    autoWebStoryIntervalHours: settings?.autoWebStoryIntervalHours || 12,
+    autoWebStoryCategory: settings?.autoWebStoryCategory || 'ai',
+    autoWebStorySlidesCount: settings?.autoWebStorySlidesCount || 6,
+    autoWebStorySourceMode: settings?.autoWebStorySourceMode || 'latest_articles',
+    lastAutoWebStoryRunAt: settings?.lastAutoWebStoryRunAt ?? null,
     articleRequirements: {
       ...DEFAULT_ARTICLE_REQUIREMENTS,
       ...(settings?.articleRequirements || {}),
@@ -173,6 +187,13 @@ function loadDatabase(): DatabaseSchema {
       autoBlogCategory: 'ai',
       autoBlogTopics: DEFAULT_AUTO_BLOG_TOPICS,
       lastAutoBlogRunAt: null,
+      autoWebStoryEnabled: false,
+      autoWebStoryProvider: 'openai',
+      autoWebStoryIntervalHours: 12,
+      autoWebStoryCategory: 'ai',
+      autoWebStorySlidesCount: 6,
+      autoWebStorySourceMode: 'latest_articles',
+      lastAutoWebStoryRunAt: null,
     },
   };
 

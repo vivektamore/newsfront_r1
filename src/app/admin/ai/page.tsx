@@ -56,6 +56,19 @@ export default function AiIntelligenceAdminPage() {
   const [autoConfigMessage, setAutoConfigMessage] = useState<string | null>(null);
   const [runningAutoCycle, setRunningAutoCycle] = useState(false);
 
+  // Auto-WebStory scheduler config
+  const [autoWebStoryEnabled, setAutoWebStoryEnabled] = useState(false);
+  const [autoWebStoryProvider, setAutoWebStoryProvider] = useState<'openai' | 'anthropic' | 'gemini'>('openai');
+  const [autoWebStoryIntervalHours, setAutoWebStoryIntervalHours] = useState(12);
+  const [autoWebStoryCategory, setAutoWebStoryCategory] = useState<PrimaryCategorySlug>('ai');
+  const [autoWebStorySlidesCount, setAutoWebStorySlidesCount] = useState(6);
+  const [autoWebStorySourceMode, setAutoWebStorySourceMode] = useState<'latest_articles' | 'live_trends'>('latest_articles');
+  const [lastAutoWebStoryRunAt, setLastAutoWebStoryRunAt] = useState<string | null>(null);
+  const [savingWebStoryConfig, setSavingWebStoryConfig] = useState(false);
+  const [webStoryConfigMessage, setWebStoryConfigMessage] = useState<string | null>(null);
+  const [runningWebStoryCycle, setRunningWebStoryCycle] = useState(false);
+  const [generatedStorySlug, setGeneratedStorySlug] = useState<string | null>(null);
+
   const availableSubcategories = getSubcategoriesForCategory(category);
 
   useEffect(() => {
@@ -72,6 +85,13 @@ export default function AiIntelligenceAdminPage() {
           setAutoBlogUseLiveTrends(s.autoBlogUseLiveTrends !== false);
           setAutoBlogTopicsText(Array.isArray(s.autoBlogTopics) ? s.autoBlogTopics.join('\n') : '');
           setLastAutoBlogRunAt(s.lastAutoBlogRunAt || null);
+          setAutoWebStoryEnabled(Boolean(s.autoWebStoryEnabled));
+          setAutoWebStoryProvider(s.autoWebStoryProvider || 'openai');
+          setAutoWebStoryIntervalHours(s.autoWebStoryIntervalHours || 12);
+          setAutoWebStoryCategory(s.autoWebStoryCategory || 'ai');
+          setAutoWebStorySlidesCount(s.autoWebStorySlidesCount || 6);
+          setAutoWebStorySourceMode(s.autoWebStorySourceMode || 'latest_articles');
+          setLastAutoWebStoryRunAt(s.lastAutoWebStoryRunAt || null);
           if (s.articleRequirements) {
             setTargetWords(s.articleRequirements.targetWords || '1500-2500');
             setTone(s.articleRequirements.tone || 'Investigative & Technical');
@@ -283,6 +303,58 @@ export default function AiIntelligenceAdminPage() {
       setAutoConfigMessage(err.message || 'Error triggering auto-blog worker.');
     } finally {
       setRunningAutoCycle(false);
+    }
+  };
+
+  const handleSaveAutoWebStoryConfig = async () => {
+    setSavingWebStoryConfig(true);
+    setWebStoryConfigMessage(null);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autoWebStoryEnabled,
+          autoWebStoryProvider,
+          autoWebStoryIntervalHours: Number(autoWebStoryIntervalHours) || 12,
+          autoWebStoryCategory,
+          autoWebStorySlidesCount: Number(autoWebStorySlidesCount) || 6,
+          autoWebStorySourceMode,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setWebStoryConfigMessage('✓ Auto Web Story configuration saved to database.');
+      } else {
+        setWebStoryConfigMessage(data.error || 'Failed to save Web Story configuration.');
+      }
+    } catch (err: any) {
+      setWebStoryConfigMessage(err.message || 'Network error saving Web Story configuration.');
+    } finally {
+      setSavingWebStoryConfig(false);
+    }
+  };
+
+  const handleRunAutoWebStoryNow = async () => {
+    setRunningWebStoryCycle(true);
+    setWebStoryConfigMessage(null);
+    setGeneratedStorySlug(null);
+    try {
+      const res = await fetch('/api/worker/run?autowebstory=1', { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success && data.autoWebStory?.ran) {
+        setLastAutoWebStoryRunAt(data.timestamp);
+        setGeneratedStorySlug(data.autoWebStory.storySlug || null);
+        setWebStoryConfigMessage(
+          `✓ Auto Web Story created: "${data.autoWebStory.storyTitle}" (${data.autoWebStory.mode}).`
+        );
+      } else {
+        setWebStoryConfigMessage(`Worker checked: ${data.autoWebStory?.reason || 'No Web Story generated'}.`);
+      }
+    } catch (err: any) {
+      setWebStoryConfigMessage(err.message || 'Error triggering auto-webstory worker.');
+    } finally {
+      setRunningWebStoryCycle(false);
     }
   };
 
@@ -782,6 +854,136 @@ export default function AiIntelligenceAdminPage() {
           </button>
           {autoConfigMessage && (
             <span className="text-xs font-semibold text-[#005b7c]">{autoConfigMessage}</span>
+          )}
+        </div>
+      </div>
+
+      {/* Autonomous Auto Web Story Pipeline */}
+      <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="font-headline text-base font-bold text-[#0b1c30] flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#2563eb] text-[20px]">amp_stories</span>
+              Autonomous Auto Web Story Pipeline (AMP 9:16)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Automatically converts published articles or live trending topics into 9:16 AMP Web Stories with AdSense &amp; GA4.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={autoWebStoryEnabled}
+              onChange={(e) => setAutoWebStoryEnabled(e.target.checked)}
+              className="w-4 h-4 text-[#2563eb] rounded"
+            />
+            <span className="text-xs font-bold text-[#0b1c30]">Enable Auto Web Stories</span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">AI Provider</label>
+            <select
+              value={autoWebStoryProvider}
+              onChange={(e) => setAutoWebStoryProvider(e.target.value as any)}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              <option value="openai">OpenAI (OPENAI_API_KEY)</option>
+              <option value="gemini">Google Gemini (GEMINI_API_KEY)</option>
+              <option value="anthropic">Anthropic Claude (ANTHROPIC_API_KEY)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cadence (Hours)</label>
+            <select
+              value={autoWebStoryIntervalHours}
+              onChange={(e) => setAutoWebStoryIntervalHours(Number(e.target.value))}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              <option value={6}>Every 6 Hours</option>
+              <option value={12}>Every 12 Hours</option>
+              <option value={24}>Daily (24 Hours)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Channel</label>
+            <select
+              value={autoWebStoryCategory}
+              onChange={(e) => setAutoWebStoryCategory(e.target.value as PrimaryCategorySlug)}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              {Object.values(CATEGORY_DEFINITIONS).map((cat) => (
+                <option key={cat.slug} value={cat.slug}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Source &amp; Slides</label>
+            <select
+              value={autoWebStorySourceMode}
+              onChange={(e) => setAutoWebStorySourceMode(e.target.value as 'latest_articles' | 'live_trends')}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              <option value="latest_articles">Latest Articles First ({autoWebStorySlidesCount} slides)</option>
+              <option value="live_trends">Live Trending Topics ({autoWebStorySlidesCount} slides)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-semibold text-slate-700">Slides per Story:</label>
+            <select
+              value={autoWebStorySlidesCount}
+              onChange={(e) => setAutoWebStorySlidesCount(Number(e.target.value))}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              <option value={4}>4 Slides</option>
+              <option value={6}>6 Slides (Recommended)</option>
+              <option value={8}>8 Slides</option>
+            </select>
+          </div>
+          {lastAutoWebStoryRunAt && (
+            <span className="text-[11px] font-mono text-slate-400">
+              Last Auto-WebStory Run: {new Date(lastAutoWebStoryRunAt).toLocaleString()}
+            </span>
+          )}
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSaveAutoWebStoryConfig}
+            disabled={savingWebStoryConfig}
+            className="px-5 py-2.5 rounded-lg bg-[#101b32] hover:bg-[#1c2947] text-white text-xs font-bold transition-colors"
+          >
+            {savingWebStoryConfig ? 'Saving...' : 'Save Auto-WebStory Config'}
+          </button>
+          <button
+            type="button"
+            onClick={handleRunAutoWebStoryNow}
+            disabled={runningWebStoryCycle}
+            className="px-5 py-2.5 rounded-lg border border-[#2563eb] text-[#2563eb] hover:bg-[#eff4ff] text-xs font-bold transition-colors"
+          >
+            {runningWebStoryCycle ? 'Generating Story...' : '⚡ Run Auto-WebStory Cycle Now'}
+          </button>
+          {webStoryConfigMessage && (
+            <span className="text-xs font-semibold text-[#005b7c]">{webStoryConfigMessage}</span>
+          )}
+          {generatedStorySlug && (
+            <Link
+              href={`/web-stories/${generatedStorySlug}`}
+              target="_blank"
+              className="text-xs font-bold text-emerald-700 hover:underline"
+            >
+              View Live AMP Web Story →
+            </Link>
           )}
         </div>
       </div>
