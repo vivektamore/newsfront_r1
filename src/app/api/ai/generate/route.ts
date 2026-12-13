@@ -10,6 +10,8 @@ export async function POST(req: NextRequest) {
       category = 'ai',
       subcategory,
       status = 'draft',
+      sources,
+      requirements,
     } = await req.json();
 
     if (!topic || !String(topic).trim()) {
@@ -22,6 +24,8 @@ export async function POST(req: NextRequest) {
       category: category as PrimaryCategorySlug,
       subcategory,
       status: status === 'published' ? 'published' : 'draft',
+      sources: Array.isArray(sources) ? sources : undefined,
+      requirements: requirements && typeof requirements === 'object' ? requirements : undefined,
     });
 
     return NextResponse.json({

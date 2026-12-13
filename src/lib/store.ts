@@ -51,7 +51,18 @@ interface DatabaseSchema {
     autoBlogAutoPublish?: boolean;
     autoBlogCategory?: 'ai' | 'seo' | 'digital-marketing';
     autoBlogTopics?: string[];
+    autoBlogUseLiveTrends?: boolean;
     lastAutoBlogRunAt?: string | null;
+    articleRequirements?: {
+      targetWords: string;
+      tone: string;
+      includeKeyTakeaways: boolean;
+      includeComparisonTable: boolean;
+      includeChecklist: boolean;
+      includeFaqs: boolean;
+      includeSources: boolean;
+      customInstructions: string;
+    };
     gaMeasurementId?: string;
     adsenseClientId?: string;
     adsenseSlotId?: string;
@@ -67,6 +78,17 @@ const DEFAULT_AUTO_BLOG_TOPICS = [
   'Technical SEO Architecture for JavaScript-Heavy Publishing Platforms',
   'Automated Creative Testing & Attribution Modeling in Paid Acquisition',
 ];
+
+const DEFAULT_ARTICLE_REQUIREMENTS = {
+  targetWords: '900-1300',
+  tone: 'Investigative & Technical',
+  includeKeyTakeaways: true,
+  includeComparisonTable: true,
+  includeChecklist: true,
+  includeFaqs: true,
+  includeSources: true,
+  customInstructions: 'Focus on actionable implementation details, clear headings, and verifiable facts.',
+};
 
 function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> | undefined): DatabaseSchema['siteSettings'] {
   return {
@@ -91,7 +113,12 @@ function withSettingsDefaults(settings: Partial<DatabaseSchema['siteSettings']> 
       Array.isArray(settings?.autoBlogTopics) && settings.autoBlogTopics.length > 0
         ? settings.autoBlogTopics
         : DEFAULT_AUTO_BLOG_TOPICS,
+    autoBlogUseLiveTrends: settings?.autoBlogUseLiveTrends ?? true,
     lastAutoBlogRunAt: settings?.lastAutoBlogRunAt ?? null,
+    articleRequirements: {
+      ...DEFAULT_ARTICLE_REQUIREMENTS,
+      ...(settings?.articleRequirements || {}),
+    },
     gaMeasurementId: settings?.gaMeasurementId ?? (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''),
     adsenseClientId: settings?.adsenseClientId ?? (process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || ''),
     adsenseSlotId: settings?.adsenseSlotId ?? (process.env.NEXT_PUBLIC_ADSENSE_SLOT_ID || ''),

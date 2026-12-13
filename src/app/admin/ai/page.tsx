@@ -14,12 +14,37 @@ export default function AiIntelligenceAdminPage() {
   const [statusMessage, setStatusMessage] = useState('');
   const [generatedArticle, setGeneratedArticle] = useState<any>(null);
 
+  // Live trending topic discovery
+  const [trendCategory, setTrendCategory] = useState<PrimaryCategorySlug>('ai');
+  const [trendQuery, setTrendQuery] = useState('');
+  const [liveTrends, setLiveTrends] = useState<
+    Array<{ title: string; sourceName: string; sourceUrl: string; publishedAt: string; category: PrimaryCategorySlug }>
+  >([]);
+  const [loadingTrends, setLoadingTrends] = useState(false);
+  const [trendError, setTrendError] = useState<string | null>(null);
+  const [attachedSource, setAttachedSource] = useState<{ title: string; url: string; verified: boolean } | null>(null);
+
+  // Defined article requirements
+  const [targetWords, setTargetWords] = useState('900-1300');
+  const [tone, setTone] = useState('Investigative & Technical');
+  const [includeKeyTakeaways, setIncludeKeyTakeaways] = useState(true);
+  const [includeComparisonTable, setIncludeComparisonTable] = useState(true);
+  const [includeChecklist, setIncludeChecklist] = useState(true);
+  const [includeFaqs, setIncludeFaqs] = useState(true);
+  const [includeSources, setIncludeSources] = useState(true);
+  const [customInstructions, setCustomInstructions] = useState(
+    'Focus on actionable implementation details, clear headings, and verifiable facts.'
+  );
+  const [savingRequirements, setSavingRequirements] = useState(false);
+  const [requirementsMessage, setRequirementsMessage] = useState<string | null>(null);
+
   // Auto-blog scheduler config
   const [autoBlogEnabled, setAutoBlogEnabled] = useState(false);
   const [autoBlogProvider, setAutoBlogProvider] = useState<'openai' | 'anthropic' | 'gemini'>('openai');
   const [autoBlogIntervalHours, setAutoBlogIntervalHours] = useState(12);
   const [autoBlogCategory, setAutoBlogCategory] = useState<PrimaryCategorySlug>('ai');
   const [autoBlogAutoPublish, setAutoBlogAutoPublish] = useState(false);
+  const [autoBlogUseLiveTrends, setAutoBlogUseLiveTrends] = useState(true);
   const [autoBlogTopicsText, setAutoBlogTopicsText] = useState('');
   const [lastAutoBlogRunAt, setLastAutoBlogRunAt] = useState<string | null>(null);
   const [envKeys, setEnvKeys] = useState<{
@@ -44,8 +69,19 @@ export default function AiIntelligenceAdminPage() {
           setAutoBlogIntervalHours(s.autoBlogIntervalHours || 12);
           setAutoBlogCategory(s.autoBlogCategory || 'ai');
           setAutoBlogAutoPublish(Boolean(s.autoBlogAutoPublish));
+          setAutoBlogUseLiveTrends(s.autoBlogUseLiveTrends !== false);
           setAutoBlogTopicsText(Array.isArray(s.autoBlogTopics) ? s.autoBlogTopics.join('\n') : '');
           setLastAutoBlogRunAt(s.lastAutoBlogRunAt || null);
+          if (s.articleRequirements) {
+            setTargetWords(s.articleRequirements.targetWords || '900-1300');
+            setTone(s.articleRequirements.tone || 'Investigative & Technical');
+            setIncludeKeyTakeaways(s.articleRequirements.includeKeyTakeaways ?? true);
+            setIncludeComparisonTable(s.articleRequirements.includeComparisonTable ?? true);
+            setIncludeChecklist(s.articleRequirements.includeChecklist ?? true);
+            setIncludeFaqs(s.articleRequirements.includeFaqs ?? true);
+            setIncludeSources(s.articleRequirements.includeSources ?? true);
+            setCustomInstructions(s.articleRequirements.customInstructions || '');
+          }
         }
         if (data.environment) {
           setEnvKeys({
@@ -80,6 +116,17 @@ export default function AiIntelligenceAdminPage() {
           category,
           subcategory,
           status: publishMode,
+          sources: attachedSource ? [attachedSource] : undefined,
+          requirements: {
+            targetWords,
+            tone,
+            includeKeyTakeaways,
+            includeComparisonTable,
+            includeChecklist,
+            includeFaqs,
+            includeSources,
+            customInstructions,
+          },
         }),
       });
 
@@ -96,6 +143,90 @@ export default function AiIntelligenceAdminPage() {
       setStatusMessage('Error running AI pipeline.');
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleSearchLiveTrends = async () => {
+    setLoadingTrends(true);
+    setTrendError(null);
+    try {
+      const params = new URLSearchParams({ category: trendCategory });
+      if (trendQuery.trim()) params.set('q', trendQuery.trim());
+      const res = await fetch(`/api/ai/trends?${params.toString()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.topics)) {
+        setLiveTrends(data.topics);
+        if (data.topics.length === 0) {
+          setTrendError('No live trending items matched that query. Try a broader keyword or channel.');
+        }
+      } else {
+        setTrendError(data.error || 'Failed to fetch live trending topics.');
+      }
+    } catch (err: any) {
+      setTrendError(err.message || 'Network error fetching live trends.');
+    } finally {
+      setLoadingTrends(false);
+    }
+  };
+
+  const handleUseTrendInGenerator = (item: {
+    title: string;
+    sourceName: string;
+    sourceUrl: string;
+    category: PrimaryCategorySlug;
+  }) => {
+    setTopicPrompt(item.title);
+    handleCategoryChange(item.category);
+    if (item.sourceUrl) {
+      setAttachedSource({
+        title: `${item.sourceName}: ${item.title}`,
+        url: item.sourceUrl,
+        verified: true,
+      });
+    }
+  };
+
+  const handleAddTrendToQueue = (title: string) => {
+    const existing = autoBlogTopicsText
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (!existing.includes(title)) {
+      setAutoBlogTopicsText([...existing, title].join('\n'));
+      setAutoConfigMessage(`Added "${title.slice(0, 60)}" to queue (click Save Auto-Blog Config to persist).`);
+    }
+  };
+
+  const handleSaveRequirements = async () => {
+    setSavingRequirements(true);
+    setRequirementsMessage(null);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          articleRequirements: {
+            targetWords,
+            tone,
+            includeKeyTakeaways,
+            includeComparisonTable,
+            includeChecklist,
+            includeFaqs,
+            includeSources,
+            customInstructions,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setRequirementsMessage('✓ Article requirements saved and applied to both On-Demand & Auto-Blog.');
+      } else {
+        setRequirementsMessage(data.error || 'Failed to save requirements.');
+      }
+    } catch (err: any) {
+      setRequirementsMessage(err.message || 'Network error saving requirements.');
+    } finally {
+      setSavingRequirements(false);
     }
   };
 
@@ -117,6 +248,7 @@ export default function AiIntelligenceAdminPage() {
           autoBlogIntervalHours: Number(autoBlogIntervalHours) || 12,
           autoBlogCategory,
           autoBlogAutoPublish,
+          autoBlogUseLiveTrends,
           autoBlogTopics: topics,
         }),
       });
@@ -201,6 +333,208 @@ export default function AiIntelligenceAdminPage() {
         ))}
       </div>
 
+      {/* Live Trending Topic Finder */}
+      <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="font-headline text-base font-bold text-[#0b1c30] flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#2563eb] text-[20px]">trending_up</span>
+              Live Trending Topic Finder
+            </h3>
+            <p className="text-xs text-slate-500">
+              Auto-search real-time news &amp; industry discussions, then paste directly into the article generator or Auto-Blog queue.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div className="sm:col-span-3">
+            <select
+              value={trendCategory}
+              onChange={(e) => setTrendCategory(e.target.value as PrimaryCategorySlug)}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              {Object.values(CATEGORY_DEFINITIONS).map((cat) => (
+                <option key={cat.slug} value={cat.slug}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-6">
+            <input
+              type="text"
+              value={trendQuery}
+              onChange={(e) => setTrendQuery(e.target.value)}
+              placeholder="Optional keyword filter (e.g., Google Core Update, AI Agents, GA4)"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-xs text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <button
+              type="button"
+              onClick={handleSearchLiveTrends}
+              disabled={loadingTrends}
+              className="w-full px-4 py-2.5 rounded-lg bg-[#101b32] hover:bg-[#1c2947] text-white text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[16px]">travel_explore</span>
+              {loadingTrends ? 'Searching...' : 'Search Live Trends'}
+            </button>
+          </div>
+        </div>
+
+        {trendError && (
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+            {trendError}
+          </div>
+        )}
+
+        {liveTrends.length > 0 && (
+          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+            {liveTrends.map((item, idx) => (
+              <div
+                key={`${item.sourceUrl}-${idx}`}
+                className="p-3 rounded-xl border border-slate-200 hover:border-[#2563eb]/40 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#0b1c30] leading-snug">{item.title}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
+                    <span className="font-semibold text-[#2563eb]">{item.sourceName}</span>
+                    <span>•</span>
+                    <span>{new Date(item.publishedAt).toLocaleDateString()}</span>
+                    {item.sourceUrl && (
+                      <>
+                        <span>•</span>
+                        <a
+                          href={item.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline hover:text-[#2563eb]"
+                        >
+                          Source
+                        </a>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleUseTrendInGenerator(item)}
+                    className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-bold transition-colors"
+                  >
+                    Use in Generator
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddTrendToQueue(item.title)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-[#2563eb] text-[#0b1c30] text-[11px] font-bold transition-colors"
+                  >
+                    + Queue
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Defined Article Requirements */}
+      <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-4">
+        <div className="pb-3 border-b border-slate-100">
+          <h3 className="font-headline text-base font-bold text-[#0b1c30] flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#2563eb] text-[20px]">tune</span>
+            Defined Article Requirements
+          </h3>
+          <p className="text-xs text-slate-500">
+            Define required structure, length, tone, and editorial instructions applied to every generated article.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Target Word Count</label>
+            <select
+              value={targetWords}
+              onChange={(e) => setTargetWords(e.target.value)}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              <option value="600-900">600 – 900 words (Concise Briefing)</option>
+              <option value="900-1300">900 – 1,300 words (Standard Deep-Dive)</option>
+              <option value="1500-2200">1,500 – 2,200 words (Longform Pillar Guide)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Editorial Tone</label>
+            <select
+              value={tone}
+              onChange={(e) => setTone(e.target.value)}
+              className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
+            >
+              <option value="Investigative & Technical">Investigative &amp; Technical</option>
+              <option value="Executive & Strategic">Executive &amp; Strategic</option>
+              <option value="Practical Step-by-Step Tutorial">Practical Step-by-Step Tutorial</option>
+              <option value="Breaking News Dispatch">Breaking News Dispatch</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold uppercase text-slate-500 mb-2">
+            Required Sections in Article
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+            {[
+              { label: 'Key Takeaways Summary Box', checked: includeKeyTakeaways, set: setIncludeKeyTakeaways },
+              { label: 'HTML Comparison Table', checked: includeComparisonTable, set: setIncludeComparisonTable },
+              { label: 'Actionable Checklist', checked: includeChecklist, set: setIncludeChecklist },
+              { label: 'FAQ Schema Section', checked: includeFaqs, set: setIncludeFaqs },
+              { label: 'Verified Source Citations', checked: includeSources, set: setIncludeSources },
+            ].map((item) => (
+              <label
+                key={item.label}
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50"
+              >
+                <input
+                  type="checkbox"
+                  checked={item.checked}
+                  onChange={(e) => item.set(e.target.checked)}
+                  className="w-4 h-4 text-[#2563eb] rounded"
+                />
+                <span className="text-xs font-semibold text-[#0b1c30]">{item.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+            Custom Editorial Instructions (What Must Be Included)
+          </label>
+          <textarea
+            rows={3}
+            value={customInstructions}
+            onChange={(e) => setCustomInstructions(e.target.value)}
+            placeholder="e.g., Include Core Web Vitals impact, schema JSON-LD recommendations, and internal audit steps."
+            className="w-full p-3 rounded-lg border border-slate-200 text-xs text-[#0b1c30]"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSaveRequirements}
+            disabled={savingRequirements}
+            className="px-5 py-2.5 rounded-lg bg-[#101b32] hover:bg-[#1c2947] text-white text-xs font-bold transition-colors"
+          >
+            {savingRequirements ? 'Saving...' : 'Save Article Requirements'}
+          </button>
+          {requirementsMessage && (
+            <span className="text-xs font-semibold text-[#005b7c]">{requirementsMessage}</span>
+          )}
+        </div>
+      </div>
+
       {/* On-Demand Article Generator Console */}
       <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 shadow-sm space-y-4">
         <h3 className="font-headline text-base font-bold text-[#0b1c30]">
@@ -217,6 +551,19 @@ export default function AiIntelligenceAdminPage() {
             onChange={(e) => setTopicPrompt(e.target.value)}
             className="w-full px-4 py-3 rounded-lg border border-slate-200 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
           />
+          {attachedSource && (
+            <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eff4ff] border border-[#dce9ff] text-[11px] text-[#2563eb] font-semibold">
+              <span>Attached Live Source: {attachedSource.title.slice(0, 70)}</span>
+              <button
+                type="button"
+                onClick={() => setAttachedSource(null)}
+                className="text-slate-500 hover:text-red-600 font-bold"
+                title="Remove attached source"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -386,23 +733,36 @@ export default function AiIntelligenceAdminPage() {
           />
         </div>
 
-        <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex flex-col gap-2">
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
-              checked={autoBlogAutoPublish}
-              onChange={(e) => setAutoBlogAutoPublish(e.target.checked)}
+              checked={autoBlogUseLiveTrends}
+              onChange={(e) => setAutoBlogUseLiveTrends(e.target.checked)}
               className="w-4 h-4 text-[#2563eb] rounded"
             />
             <span className="text-xs font-semibold text-slate-700">
-              Publish directly live (unchecked = save as Draft for editorial approval)
+              Auto-search live trending topics first (falls back to Topic Seed Queue if none available)
             </span>
           </label>
-          {lastAutoBlogRunAt && (
-            <span className="text-[11px] font-mono text-slate-400">
-              Last Auto-Blog Run: {new Date(lastAutoBlogRunAt).toLocaleString()}
-            </span>
-          )}
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoBlogAutoPublish}
+                onChange={(e) => setAutoBlogAutoPublish(e.target.checked)}
+                className="w-4 h-4 text-[#2563eb] rounded"
+              />
+              <span className="text-xs font-semibold text-slate-700">
+                Publish directly live (unchecked = save as Draft for editorial approval)
+              </span>
+            </label>
+            {lastAutoBlogRunAt && (
+              <span className="text-[11px] font-mono text-slate-400">
+                Last Auto-Blog Run: {new Date(lastAutoBlogRunAt).toLocaleString()}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
