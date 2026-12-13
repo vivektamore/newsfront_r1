@@ -25,7 +25,7 @@ export default function AiIntelligenceAdminPage() {
   const [attachedSource, setAttachedSource] = useState<{ title: string; url: string; verified: boolean } | null>(null);
 
   // Defined article requirements
-  const [targetWords, setTargetWords] = useState('900-1300');
+  const [targetWords, setTargetWords] = useState('1500-2500');
   const [tone, setTone] = useState('Investigative & Technical');
   const [includeKeyTakeaways, setIncludeKeyTakeaways] = useState(true);
   const [includeComparisonTable, setIncludeComparisonTable] = useState(true);
@@ -73,7 +73,7 @@ export default function AiIntelligenceAdminPage() {
           setAutoBlogTopicsText(Array.isArray(s.autoBlogTopics) ? s.autoBlogTopics.join('\n') : '');
           setLastAutoBlogRunAt(s.lastAutoBlogRunAt || null);
           if (s.articleRequirements) {
-            setTargetWords(s.articleRequirements.targetWords || '900-1300');
+            setTargetWords(s.articleRequirements.targetWords || '1500-2500');
             setTone(s.articleRequirements.tone || 'Investigative & Technical');
             setIncludeKeyTakeaways(s.articleRequirements.includeKeyTakeaways ?? true);
             setIncludeComparisonTable(s.articleRequirements.includeComparisonTable ?? true);
@@ -460,8 +460,8 @@ export default function AiIntelligenceAdminPage() {
               className="w-full p-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0b1c30] bg-white"
             >
               <option value="600-900">600 – 900 words (Concise Briefing)</option>
-              <option value="900-1300">900 – 1,300 words (Standard Deep-Dive)</option>
-              <option value="1500-2200">1,500 – 2,200 words (Longform Pillar Guide)</option>
+              <option value="900-1500">900 – 1,500 words (Standard Deep-Dive)</option>
+              <option value="1500-2500">1,500 – 2,500 words (Comprehensive Blog Post — Default)</option>
             </select>
           </div>
           <div>

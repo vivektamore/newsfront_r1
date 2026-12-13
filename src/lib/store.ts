@@ -80,7 +80,7 @@ const DEFAULT_AUTO_BLOG_TOPICS = [
 ];
 
 const DEFAULT_ARTICLE_REQUIREMENTS = {
-  targetWords: '900-1300',
+  targetWords: '1500-2500',
   tone: 'Investigative & Technical',
   includeKeyTakeaways: true,
   includeComparisonTable: true,

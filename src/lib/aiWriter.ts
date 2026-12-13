@@ -2,6 +2,7 @@ import { store, flushStoreToDatabase } from '@/lib/store';
 import { CATEGORY_DEFINITIONS, getSubcategoriesForCategory, PrimaryCategorySlug } from '@/lib/categories';
 import { absoluteUrl } from '@/lib/siteConfig';
 import { fetchLiveTrendingTopics } from '@/lib/trendFetcher';
+import { resolveTopicFeatureImage } from '@/lib/imageMatcher';
 import { ArticleType } from '@/types';
 
 export type AiProvider = 'openai' | 'anthropic' | 'gemini';
@@ -39,18 +40,13 @@ interface GeneratedPayload {
   summary: string;
   content: string;
   subcategory?: string;
+  imageSearchQuery?: string;
   tags?: string[];
   faqs?: Array<{ question: string; answer: string }>;
 }
 
-const DEFAULT_HERO_IMAGES: Record<PrimaryCategorySlug, string> = {
-  ai: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=1200&q=80',
-  seo: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
-  'digital-marketing': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
-};
-
 const DEFAULT_REQUIREMENTS: ArticleRequirements = {
-  targetWords: '900-1300',
+  targetWords: '1500-2500',
   tone: 'Investigative & Technical',
   includeKeyTakeaways: true,
   includeComparisonTable: true,
@@ -89,8 +85,9 @@ function buildPrompt(
   sources: ArticleSourceInput[]
 ): string {
   const requiredSections: string[] = [
-    '- Start with <p class="dropcap">...</p> opening paragraph.',
-    '- Use clear <h2> and <h3> headings with analytical <p> paragraphs.',
+    '- Start with <p class="dropcap">...</p> opening paragraph setting full industry context.',
+    '- Write a comprehensive, longform blog post with 6 to 8 substantive <h2> sections and supporting <h3> subsections.',
+    '- Write thorough, analytical <p> paragraphs (do NOT write thin 1-sentence sections); strictly meet the target word count.',
     '- Include a <blockquote>...<cite>— Unleash Search Optimization Editorial</cite></blockquote> insight.',
   ];
   if (req.includeKeyTakeaways) {
@@ -134,8 +131,9 @@ Return ONLY valid JSON matching this exact structure (no markdown code fences):
   "deck": "2-sentence executive summary standfirst",
   "summary": "1-sentence concise feed summary",
   "subcategory": "Exact match from allowed subcategories",
+  "imageSearchQuery": "2-4 concrete visual keywords for finding a matching hero photograph",
   "tags": ["Tag 1", "Tag 2", "Tag 3", "Tag 4"],
-  "content": "Rich HTML editorial body meeting all required sections and ${req.targetWords} word target."${faqSchema}
+  "content": "Comprehensive, longform HTML editorial body meeting all required sections and strictly achieving ${req.targetWords} words."${faqSchema}
 }`;
 }
 
@@ -172,6 +170,7 @@ async function callOpenAi(prompt: string): Promise<GeneratedPayload | null> {
         { role: 'system', content: 'You output strictly valid JSON for an editorial publishing CMS.' },
         { role: 'user', content: prompt },
       ],
+      max_tokens: 6000,
       temperature: 0.6,
     }),
   });
@@ -192,7 +191,7 @@ async function callGemini(prompt: string): Promise<GeneratedPayload | null> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.6 },
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.6, maxOutputTokens: 8192 },
     }),
   });
   if (!res.ok) return null;
@@ -215,7 +214,7 @@ async function callAnthropic(prompt: string): Promise<GeneratedPayload | null> {
     },
     body: JSON.stringify({
       model,
-      max_tokens: 2048,
+      max_tokens: 8192,
       messages: [{ role: 'user', content: prompt }],
     }),
   });
@@ -287,22 +286,79 @@ function buildFallbackDraft(
     subcategory: chosenSubcategory,
     tags: [chosenSubcategory, 'Automation', 'Strategy', category.toUpperCase()],
     content: `
-      <p class="dropcap">In this briefing, our editorial team examines the operational and strategic implications of <strong>${topic}</strong> (${req.tone} brief, target ${req.targetWords} words).</p>
+      <p class="dropcap">As digital ecosystems evolve at an unprecedented pace, understanding the strategic, technical, and commercial dimensions of <strong>${topic}</strong> has become essential for engineering teams, search strategists, and executive decision-makers. In this comprehensive ${req.tone.toLowerCase()} deep-dive, we examine the core mechanics driving current industry shifts, evaluate practical implementation trade-offs, and outline an actionable blueprint designed for measurable long-term performance.</p>
       ${keyTakeawaysHtml}
-      <h2>Strategic Context &amp; Execution Framework</h2>
-      <p>Organizations adopting workflows around ${topic} must align technical architecture, editorial governance, and search visibility. Consistent entity structure and verifiable sourcing ensure long-term durability across search and answer engines.</p>
+      <h2>1. Industry Context &amp; Why ${topic} Matters Now</h2>
+      <p>Across ${CATEGORY_DEFINITIONS[category].label} and specifically within ${chosenSubcategory}, organizations are transitioning away from fragmented, manual workflows toward integrated, evidence-backed architectures. Historically, teams treated technical infrastructure, content quality, and distribution analytics as separate silos. That separation created friction: engineering shipped changes without visibility into search or user intent, while editorial teams published content without structured schema or performance telemetry.</p>
+      <p>Today, search engines, generative answer platforms, and enterprise buyers evaluate brands holistically. They reward authoritative depth, clear entity relationships, fast page experience, and verifiable first-party expertise. Addressing <strong>${topic}</strong> effectively requires aligning product, editorial, and technical operations under a unified standard that prioritizes user utility and machine readability equally.</p>
+      <h3>Core Shifts Reshaping Execution</h3>
+      <p>Three structural shifts define the current landscape. First, automated discovery and retrieval systems increasingly rely on structured context—meaning clean HTML semantics, explicit JSON-LD schema, and unambiguous topic hierarchy directly influence visibility. Second, users expect immediate clarity paired with deep practical guidance, making thin surface-level summaries ineffective for both engagement and organic authority. Third, governance and verification have moved from optional afterthoughts to core operational requirements.</p>
+
+      <h2>2. Architectural Foundations &amp; Operational Mechanics</h2>
+      <p>Implementing sustainable workflows around <strong>${topic}</strong> begins with a disciplined technical foundation. Rather than layering ad-hoc tools onto legacy processes, high-performing teams design modular pipelines where data ingestion, validation, formatting, and monitoring operate predictably.</p>
+      <p>At the content and presentation layer, semantic HTML structure plays a decisive role. Clear <code>&lt;h2&gt;</code> and <code>&lt;h3&gt;</code> hierarchies allow both human readers and automated parsers to scan complex arguments rapidly. Tables, callout blocks, and concise summaries reduce cognitive load while increasing topical completeness. Meanwhile, canonical URLs, clean metadata, and responsive media ensure that every published asset performs reliably across desktop and mobile viewports.</p>
+      <h3>Data Integrity &amp; Source Verification</h3>
+      <p>Equally critical is maintaining strict provenance across research inputs and published outputs. Every claim, benchmark, or external reference should trace back to a verifiable primary source. By separating untrusted external discovery feeds from validated editorial outputs, teams prevent hallucinated citations, broken links, and reputational risk while strengthening E-E-A-T (Experience, Expertise, Authoritativeness, and Trustworthiness) signals.</p>
+
       ${comparisonTableHtml}
+
+      <h2>3. Strategic Implementation Roadmap</h2>
+      <p>Moving from concept to production with <strong>${topic}</strong> works best as a phased rollout rather than an all-at-once overhaul. A disciplined three-phase roadmap minimizes operational disruption while generating early feedback loops.</p>
+      <h3>Phase 1: Baseline Audit &amp; Requirement Definition</h3>
+      <p>Start by auditing existing workflows, content depth, technical bottlenecks, and indexing coverage. Document explicit editorial and technical requirements—including target word count, tone of voice, mandatory structural elements, and verification rules—so every contributor and automated pipeline operates against shared standards.</p>
+      <h3>Phase 2: Controlled Pilot &amp; Workflow Integration</h3>
+      <p>Deploy the updated workflow on a focused set of high-priority topics within ${chosenSubcategory}. Measure cycle time from topic discovery to publication, review HTML output quality, validate structured data markup, and confirm that hero media, internal links, and canonical tags render cleanly across devices.</p>
+      <h3>Phase 3: Scaling, Automation &amp; Continuous QA</h3>
+      <p>Once pilot metrics stabilize, expand coverage using scheduled publishing queues and automated monitoring. Maintain human-in-the-loop editorial review for high-stakes or sensitive subjects, and schedule periodic content refreshes so evergreen guides remain accurate as industry standards evolve.</p>
+
       <blockquote>
-        "Consistent editorial standards and verifiable sourcing remain essential for sustainable digital publishing authority."
+        "Sustainable authority in ${chosenSubcategory} is built by combining deep, original analysis with rigorous technical execution and verifiable sourcing."
         <cite>— Unleash Search Optimization Editorial</cite>
       </blockquote>
+
+      <h2>4. Performance, UX &amp; Search Optimization Alignment</h2>
+      <p>Even the most thorough editorial analysis underperforms if technical delivery lags. Core Web Vitals—specifically Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS)—directly shape both user retention and search rankings. Optimizing hero images with explicit aspect ratios, minimizing render-blocking scripts, and serving clean server-rendered HTML ensures that longform articles load swiftly even on mobile connections.</p>
+      <p>From a search optimization perspective, comprehensive coverage of <strong>${topic}</strong> (targeting ${req.targetWords} words when depth warrants it) enables natural semantic breadth. Instead of keyword stuffing, deep guides answer adjacent user questions, clarify edge cases, compare competing approaches transparently, and provide concrete next steps. Adding structured FAQ sections further improves eligibility for rich search results and conversational answer extraction.</p>
+
+      <h2>5. Common Pitfalls &amp; Risk Mitigation</h2>
+      <p>Teams scaling initiatives around <strong>${topic}</strong> frequently encounter predictable obstacles. The first is prioritizing publishing volume over substantive depth—producing repetitive, low-value pages that dilute domain authority and fail to satisfy search intent. The second is neglecting visual and structural polish, such as missing comparison tables, unstyled lists, or generic stock imagery unrelated to the subject matter.</p>
+      <p>A third pitfall involves weak governance: allowing unverified claims, broken external references, or inconsistent metadata to reach production. Mitigating these risks requires automated pre-publish validation checks, clear editorial ownership, and regular post-publication audits using search console and analytics telemetry.</p>
+
+      <h2>6. Measuring Impact &amp; Long-Term ROI</h2>
+      <p>To evaluate the effectiveness of your <strong>${topic}</strong> strategy, track leading and lagging indicators together. Leading indicators include crawl efficiency, indexing velocity, schema validation pass rates, and editorial turnaround time. Lagging indicators encompass organic impressions, non-branded click-through rates, average engagement duration, newsletter conversions, and qualified referral traffic.</p>
+      <p>Reviewing these metrics on a bi-weekly cadence allows editors and engineers to double down on high-performing topic clusters, refine underperforming headlines or introductions, and retire outdated assumptions backed by real-world performance data.</p>
+
+      <h2>7. Cross-Functional Collaboration &amp; Editorial Governance</h2>
+      <p>High-performing digital publishing operations rarely succeed in isolation. Implementing durable standards around <strong>${topic}</strong> requires tight coordination between editorial strategists, technical SEO specialists, frontend engineers, and product stakeholders. When each discipline shares visibility into publishing calendars, structured data requirements, and search performance benchmarks, execution speed increases without sacrificing quality.</p>
+      <p>Establishing clear review gates—covering factual accuracy, source attribution, internal link architecture, and visual asset relevance—prevents regressions before articles go live. Editorial teams should maintain documented style guidelines specifying how headings, comparison tables, callout boxes, and summary checklists are formatted so every publication delivers a consistent, authoritative reading experience across ${CATEGORY_DEFINITIONS[category].label}.</p>
+      <h3>Building Repeatable Quality Assurance Loops</h3>
+      <p>Automated pre-flight checks can verify canonical tags, Open Graph metadata, image dimensions, and minimum word-count thresholds before a draft enters final review. Human editors then focus their time on nuance, originality, and practical clarity—ensuring that every guide genuinely helps practitioners solve real problems rather than repeating generic advice.</p>
+
+      <h2>8. Tooling Stack, Automation &amp; Resource Allocation</h2>
+      <p>Selecting the right operational tooling around <strong>${topic}</strong> means balancing automation efficiency with editorial control. Autonomous discovery feeds, scheduled publishing queues, and structured drafting assistants dramatically reduce research overhead and eliminate repetitive formatting work. However, teams should avoid over-automating high-risk or nuanced topics without subject-matter oversight.</p>
+      <p>From a resource allocation standpoint, dedicating roughly 60 percent of effort to deep pillar content and original analysis, 25 percent to ongoing technical optimization and internal linking, and 15 percent to refreshing existing top-performing assets typically produces compounding organic growth over multi-quarter horizons.</p>
+
+      <h2>9. Future Outlook &amp; Strategic Readiness</h2>
+      <p>Looking ahead, the convergence of real-time search indexing, multimodal retrieval, and autonomous AI workflows will continue raising the quality bar across ${chosenSubcategory}. Organizations that invest now in clean semantic architecture, verified primary sourcing, and reader-first longform depth will be best positioned to capture durable visibility regardless of how individual algorithms or interfaces evolve.</p>
+      <h3>Actionable Readiness Benchmarks for 2026 and Beyond</h3>
+      <p>To future-proof your publishing infrastructure around <strong>${topic}</strong>, establish quarterly technical audits covering crawl budget efficiency, structured data completeness, mobile rendering speed, and citation accuracy. Encourage subject-matter experts to contribute firsthand implementation notes, case-specific benchmarks, and practical troubleshooting steps that automated summaries alone cannot replicate.</p>
+      <p>By treating <strong>${topic}</strong> as an ongoing operational capability rather than a one-off campaign, teams build resilient digital authority that compounds with every well-researched publication—delivering sustained organic traffic, stronger reader trust, and higher conversion efficiency across every channel.</p>
+
       ${checklistHtml}
     `.trim(),
     faqs: req.includeFaqs
       ? [
           {
-            question: `What are the primary considerations regarding ${topic}?`,
-            answer: `Structured implementation, clear entity mapping, and verified sourcing improve both reader trust and search visibility.`,
+            question: `Why is ${topic} critical for ${CATEGORY_DEFINITIONS[category].label} teams right now?`,
+            answer: `Because search engines, answer platforms, and enterprise users increasingly reward structured depth, verifiable sourcing, and fast, well-organized technical execution.`,
+          },
+          {
+            question: `How long should a comprehensive article on ${topic} be?`,
+            answer: `For in-depth blog posts and pillar guides, 1,500 to 2,500 words typically provides enough space to cover context, comparisons, implementation steps, and FAQs without filler.`,
+          },
+          {
+            question: `What governance checks should happen before publishing?`,
+            answer: `Verify all external source URLs, confirm structured HTML headings and tables render cleanly, validate JSON-LD schema, and ensure hero imagery matches the topic.`,
           },
         ]
       : [],
@@ -381,6 +437,11 @@ export async function generateBlogPost(options: GenerateBlogOptions): Promise<{
       ? inputSources
       : [{ title: 'Unleash Search Optimization Editorial', url: absoluteUrl('/'), verified: true }]
     : [];
+  const heroImage = await resolveTopicFeatureImage(
+    generated.title || options.topic,
+    category,
+    generated.imageSearchQuery
+  );
 
   const article = store.createArticle({
     title: generated.title,
@@ -393,10 +454,7 @@ export async function generateBlogPost(options: GenerateBlogOptions): Promise<{
     tags: Array.isArray(generated.tags) && generated.tags.length > 0
       ? generated.tags
       : [finalSubcategory, 'Search Optimization'],
-    heroImage: {
-      url: DEFAULT_HERO_IMAGES[category],
-      alt: `${generated.title} editorial illustration`,
-    },
+    heroImage,
     status: options.status === 'published' ? 'published' : 'draft',
     sources: finalSources,
     faqs: requirements.includeFaqs && Array.isArray(generated.faqs) ? generated.faqs : [],
