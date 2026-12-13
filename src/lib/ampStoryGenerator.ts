@@ -82,32 +82,33 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
           ${mediaHtml}
         </amp-story-grid-layer>
 
-        <!-- Dynamic Dark Gradient Vignette Layer -->
-        <amp-story-grid-layer template="vertical" class="vignette-layer">
-          <div class="top-gradient"></div>
-          <div class="bottom-gradient"></div>
+        <!-- Dynamic Full-Bleed Dark Gradient Scrim -->
+        <amp-story-grid-layer template="fill" class="vignette-layer">
+          <div class="scrim-overlay"></div>
         </amp-story-grid-layer>
 
-        <!-- Text Content Layer -->
-        <amp-story-grid-layer template="vertical" class="content-layer">
-          <div class="header-pill-wrapper" animate-in="fade-in" animate-in-delay="0.1s">
-            <span class="category-badge">${page.badge || story.category}</span>
-            <span class="slide-indicator">Slide ${index + 1} of ${story.pages.length}</span>
-          </div>
+        <!-- Text Content Layer (Top Badge + Bottom Anchored Copy) -->
+        <amp-story-grid-layer template="fill" class="content-layer">
+          <div class="story-frame">
+            <div class="header-pill-wrapper" animate-in="fade-in" animate-in-delay="0.1s">
+              <span class="category-badge">${page.badge || story.category}</span>
+              <span class="slide-indicator">Slide ${index + 1} of ${story.pages.length}</span>
+            </div>
 
-          <div class="bottom-content">
-            <h1 class="headline" animate-in="fly-in-bottom" animate-in-duration="0.4s">
-              ${page.headline}
-            </h1>
-            ${
-              page.subhead
-                ? `<p class="subhead" animate-in="fade-in" animate-in-delay="0.3s">
-                    ${page.subhead}
-                  </p>`
-                : ''
-            }
-            <div class="author-tag" animate-in="fade-in" animate-in-delay="0.4s">
-              <span class="byline">By ${story.author?.name || `${SITE_NAME} Editorial`}</span>
+            <div class="bottom-content">
+              <h1 class="headline" animate-in="fly-in-bottom" animate-in-duration="0.4s">
+                ${page.headline}
+              </h1>
+              ${
+                page.subhead
+                  ? `<p class="subhead" animate-in="fade-in" animate-in-delay="0.3s">
+                      ${page.subhead}
+                    </p>`
+                  : ''
+              }
+              <div class="author-tag" animate-in="fade-in" animate-in-delay="0.4s">
+                <span class="byline">By ${story.author?.name || `${SITE_NAME} Editorial`}</span>
+              </div>
             </div>
           </div>
         </amp-story-grid-layer>
@@ -125,6 +126,9 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
     <title>${story.title} | ${SITE_NAME} Visual Stories</title>
     <link rel="canonical" href="${canonicalUrl}">
     <meta name="viewport" content="width=device-width,minimum-scale=1,initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 
     <!-- Official Google AMP Scripts -->
     <script async src="https://cdn.ampproject.org/v0.js"></script>
@@ -142,73 +146,83 @@ export function generateAmpWebStoryHtml(story: WebStoryType): string {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         color: #ffffff;
       }
+      amp-img img {
+        object-fit: cover;
+      }
       .vignette-layer {
-        justify-content: space-between;
         pointer-events: none;
       }
-      .top-gradient {
-        height: 140px;
-        background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%);
+      .scrim-overlay {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          to bottom,
+          rgba(8, 15, 30, 0.62) 0%,
+          rgba(8, 15, 30, 0.08) 28%,
+          rgba(8, 15, 30, 0.28) 54%,
+          rgba(8, 15, 30, 0.94) 100%
+        );
       }
-      .bottom-gradient {
-        height: 380px;
-        background: linear-gradient(to top, rgba(11,28,48,0.98) 0%, rgba(11,28,48,0.8) 50%, rgba(0,0,0,0) 100%);
-      }
-      .content-layer {
+      .story-frame {
+        display: flex;
+        flex-direction: column;
         justify-content: space-between;
-        padding: 24px 20px 48px 20px;
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+        padding: 58px 22px 44px 22px;
       }
       .header-pill-wrapper {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 12px;
       }
       .category-badge {
         background-color: #2563eb;
         color: #ffffff;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         padding: 5px 12px;
         border-radius: 9999px;
-        box-shadow: 0 2px 8px rgba(37,99,235,0.4);
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
       }
       .slide-indicator {
         font-size: 11px;
         font-family: monospace;
-        color: rgba(255,255,255,0.7);
-        background: rgba(0,0,0,0.4);
+        color: rgba(255, 255, 255, 0.85);
+        background: rgba(8, 15, 30, 0.55);
         padding: 3px 8px;
-        border-radius: 4px;
+        border-radius: 6px;
+        backdrop-filter: blur(4px);
       }
       .bottom-content {
-        margin-bottom: 24px;
+        margin-bottom: 18px;
       }
       .headline {
-        font-family: 'Manrope', sans-serif;
-        font-size: 24px;
+        font-family: 'Manrope', 'Inter', sans-serif;
+        font-size: 25px;
         font-weight: 800;
-        line-height: 1.25;
+        line-height: 1.22;
         letter-spacing: -0.02em;
         color: #ffffff;
         margin: 0 0 10px 0;
-        text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
       }
       .subhead {
         font-size: 14px;
-        line-height: 1.5;
-        color: #cbd5e1;
+        line-height: 1.55;
+        color: #e2e8f0;
         margin: 0 0 14px 0;
-        text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
       }
       .author-tag {
         font-size: 11px;
-        color: #94a3b8;
-        font-weight: 600;
+        color: #93c5fd;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.06em;
       }
       /* Custom Outlink Button */
       amp-story-page-outlink a {

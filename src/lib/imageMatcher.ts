@@ -55,6 +55,10 @@ const TOPIC_IMAGE_RULES: Array<{ keywords: string[]; url: string }> = [
     keywords: ['content', 'editorial', 'writing', 'publishing', 'journalism', 'media'],
     url: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=80',
   },
+  {
+    keywords: ['agency', 'agencies', 'marketing', 'consulting', 'growth', 'brand', 'strategy', 'business'],
+    url: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80',
+  },
 ];
 
 const CATEGORY_FALLBACK_IMAGES: Record<PrimaryCategorySlug, string> = {
@@ -72,14 +76,14 @@ function extractSearchKeywords(text: string): string {
   return words.slice(0, 4).join(' ');
 }
 
-function matchCuratedTopicImage(topic: string, category: PrimaryCategorySlug): string {
+function matchCuratedTopicImage(topic: string, category: PrimaryCategorySlug): string | null {
   const lower = topic.toLowerCase();
   for (const rule of TOPIC_IMAGE_RULES) {
     if (rule.keywords.some((kw) => lower.includes(kw))) {
       return rule.url;
     }
   }
-  return CATEGORY_FALLBACK_IMAGES[category];
+  return null;
 }
 
 async function tryGenerateOpenAiImage(topic: string): Promise<string | null> {
@@ -167,13 +171,18 @@ export async function resolveTopicFeatureImage(
     return { url: generatedUrl, alt: `${topic} editorial hero illustration` };
   }
 
+  const curatedUrl = matchCuratedTopicImage(`${topic} ${imageSearchQuery || ''}`, category);
+  if (curatedUrl) {
+    return { url: curatedUrl, alt: `${topic} editorial feature image` };
+  }
+
   const wikiUrl = await trySearchWikimediaImage(imageSearchQuery || topic);
   if (wikiUrl) {
     return { url: wikiUrl, alt: `${topic} editorial feature image` };
   }
 
   return {
-    url: matchCuratedTopicImage(`${topic} ${imageSearchQuery || ''}`, category),
+    url: CATEGORY_FALLBACK_IMAGES[category],
     alt: `${topic} editorial feature image`,
   };
 }
