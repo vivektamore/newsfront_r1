@@ -20,13 +20,14 @@ export function AdUnit({ clientId, slotId, format = 'auto', className = '' }: Ad
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
   const insRef = useRef<HTMLModElement | null>(null);
+  const pushedRef = useRef(false);
   const [adStatus, setAdStatus] = useState<'pending' | 'filled' | 'unfilled'>('pending');
 
   useEffect(() => {
     if (isAdmin || !clientId || !slotId) return;
 
     const el = insRef.current;
-    if (!el) return;
+    if (!el || pushedRef.current) return;
 
     const checkStatus = () => {
       const status = el.getAttribute('data-ad-status');
@@ -38,23 +39,13 @@ export function AdUnit({ clientId, slotId, format = 'auto', className = '' }: Ad
     observer.observe(el, { attributes: true, attributeFilter: ['data-ad-status'] });
 
     try {
+      pushedRef.current = true;
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
       setAdStatus('unfilled');
     }
 
-    // Collapse if AdSense hasn't filled after 4s (e.g. localhost, ad-blocker, or pending site review)
-    const fallbackTimer = setTimeout(() => {
-      const status = el.getAttribute('data-ad-status');
-      if (status !== 'filled') {
-        setAdStatus('unfilled');
-      }
-    }, 4000);
-
-    return () => {
-      observer.disconnect();
-      clearTimeout(fallbackTimer);
-    };
+    return () => observer.disconnect();
   }, [isAdmin, clientId, slotId]);
 
   if (isAdmin || !clientId || !slotId || adStatus === 'unfilled') {
@@ -62,11 +53,7 @@ export function AdUnit({ clientId, slotId, format = 'auto', className = '' }: Ad
   }
 
   return (
-    <div
-      className={`text-center overflow-hidden transition-all ${
-        adStatus === 'filled' ? `my-6 ${className}` : 'my-0 h-0 opacity-0 pointer-events-none'
-      }`}
-    >
+    <div className={`w-full text-center my-6 min-h-[90px] ${className}`}>
       {adStatus === 'filled' && (
         <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 block mb-1">
           Sponsored
@@ -75,7 +62,7 @@ export function AdUnit({ clientId, slotId, format = 'auto', className = '' }: Ad
       <ins
         ref={insRef}
         className="adsbygoogle block"
-        style={{ display: 'block' }}
+        style={{ display: 'block', width: '100%' }}
         data-ad-client={clientId}
         data-ad-slot={slotId}
         data-ad-format={format}
